@@ -6,6 +6,9 @@ services:
       dockerfile: Dockerfile.frontend
     ports:
       - "3000:80"
+    volumes:
+      - ./frontend:/usr/src/app/frontend
+      - /usr/src/app/frontend/node_modules  # avoid overwriting node_modules
     environment:
       NEXT_PUBLIC_TOWNS_SERVICE_URL: "http://localhost:4000"
     depends_on:
@@ -15,5 +18,9 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.townService
+    volumes:
+      - ./townService:/usr/src/app/townService
+      - /usr/src/app/townService/node_modules
     ports:
       - "4000:80"
+      - "8081:8081"  
