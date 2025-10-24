@@ -20,6 +20,7 @@ services:
       dockerfile: Dockerfile.townService
     volumes:
       - ./townService:/usr/src/app/townService
+      - /usr/src/app/townService/generated
       - /usr/src/app/townService/node_modules
     ports:
       - "4000:80"
