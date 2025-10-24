@@ -20,6 +20,10 @@ export default class Player {
   /** The secret token that allows this client to access our video resources for this town * */
   private _videoToken?: string;
 
+  /** The uuid token for this user for login functionality */
+  private _firebaseUID?: string;
+
+
   /** A special town emitter that will emit events to the entire town BUT NOT to this player */
   public readonly townEmitter: TownEmitter;
 
@@ -54,6 +58,14 @@ export default class Player {
 
   get sessionToken(): string {
     return this._sessionToken;
+  }
+
+  get firebaseUID(): string | undefined {
+    return this._firebaseUID;
+  }
+  
+  set firebaseUID(uid: string | undefined) {
+    this._firebaseUID = uid;
   }
 
   toPlayerModel(): PlayerModel {
