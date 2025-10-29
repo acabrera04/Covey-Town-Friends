@@ -333,25 +333,34 @@ export default function TownSelection(): JSX.Element {
                   <Tr>
                     <Th>Town Name</Th>
                     <Th>Town ID</Th>
+                    <Th>Friends Online</Th>
                     <Th>Activity</Th>
                   </Tr>
                 </Thead>
                 <Tbody>
-                  {currentPublicTowns?.map(town => (
-                    <Tr key={town.townID}>
-                      <Td role='cell'>{town.friendlyName}</Td>
-                      <Td role='cell'>{town.townID}</Td>
-                      <Td role='cell'>
-                        {town.currentOccupancy}/{town.maximumOccupancy}
-                        <Button
-                          onClick={() => handleJoin(town.townID)}
-                          disabled={town.currentOccupancy >= town.maximumOccupancy || isJoining}
-                          isLoading={isJoining}>
-                          Connect
-                        </Button>
-                      </Td>
-                    </Tr>
-                  ))}
+                  {currentPublicTowns?.map(town => {
+                    const placeholderFriends = ['acabrera04', 'declanblanc', 'jcg66']; // TODO: Replace with real friends list
+                    return (
+                      <Tr key={town.townID}>
+                        <Td role='cell'>{town.friendlyName}</Td>
+                        <Td role='cell'>{town.townID}</Td>
+                        <Td role='cell'>
+                          <Box whiteSpace='pre-line'>
+                            {placeholderFriends.join('\n')}
+                          </Box>
+                        </Td>
+                        <Td role='cell'>
+                          {town.currentOccupancy}/{town.maximumOccupancy}
+                          <Button
+                            onClick={() => handleJoin(town.townID)}
+                            disabled={town.currentOccupancy >= town.maximumOccupancy || isJoining}
+                            isLoading={isJoining}>
+                            Connect
+                          </Button>
+                        </Td>
+                      </Tr>
+                    );
+                  })}
                 </Tbody>
               </Table>
             </Box>
