@@ -239,9 +239,14 @@ export default function TownSelection(): JSX.Element {
       <form>
         <Stack>
           <Box p='4' borderWidth='1px' borderRadius='lg'>
-            <Heading as='h2' size='lg'>
-              Select a username
-            </Heading>
+            <Flex justify='space-between' align='center'>
+              <Heading as='h2' size='lg'>
+                Select a username
+              </Heading>
+              <Button onClick={() => {}} variant='outline'>
+                Login
+              </Button>
+            </Flex>
 
             <FormControl>
               <FormLabel htmlFor='name'>Name</FormLabel>
