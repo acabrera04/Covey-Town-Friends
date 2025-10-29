@@ -263,7 +263,7 @@ export default function TownSelection(): JSX.Element {
             <Heading p='4' as='h2' size='lg'>
               Create a New Town
             </Heading>
-            <Flex p='4'>
+            <Flex p='4' align='flex-end' gap='4'>
               <Box flex='1'>
                 <FormControl>
                   <FormLabel htmlFor='townName'>New Town Name</FormLabel>
@@ -307,9 +307,9 @@ export default function TownSelection(): JSX.Element {
             <Heading p='4' as='h2' size='lg'>
               Join an Existing Town
             </Heading>
-            <Box borderWidth='1px' borderRadius='lg'>
-              <Flex p='4'>
-                <FormControl>
+            <Box borderWidth='1px' borderRadius='lg' p='4' width='100%'>
+              <Flex align='flex-end' gap='4'>
+                <FormControl flex='1'>
                   <FormLabel htmlFor='townIDToJoin'>Town ID</FormLabel>
                   <Input
                     name='townIDToJoin'
