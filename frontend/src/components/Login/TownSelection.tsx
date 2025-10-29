@@ -340,13 +340,15 @@ export default function TownSelection(): JSX.Element {
                 <Tbody>
                   {currentPublicTowns?.map(town => {
                     const placeholderFriends = ['acabrera04', 'declanblanc', 'jcg66']; // TODO: Replace with real friends list
+                    var currentPlayers = town.playersInTown;
+                    var friends = currentPlayers.filter(player => placeholderFriends.includes(player));
                     return (
                       <Tr key={town.townID}>
                         <Td role='cell'>{town.friendlyName}</Td>
                         <Td role='cell'>{town.townID}</Td>
                         <Td role='cell'>
                           <Box whiteSpace='pre-line'>
-                            {placeholderFriends.join('\n')}
+                            {friends.join('\n')}
                           </Box>
                         </Td>
                         <Td role='cell'>
