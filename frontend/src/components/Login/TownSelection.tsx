@@ -24,9 +24,12 @@ import { Town } from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
+import { auth } from '../../lib/firebase';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
+  const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
   const [newTownName, setNewTownName] = useState<string>('');
   const [newTownIsPublic, setNewTownIsPublic] = useState<boolean>(true);
   const [townIDToJoin, setTownIDToJoin] = useState<string>('');
@@ -50,6 +53,31 @@ export default function TownSelection(): JSX.Element {
       clearInterval(timer);
     };
   }, [updateTownListings]);
+
+  const handleFirebaseLogin = async () => {
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      const idToken = await user.getIdToken();
+
+      setUserName(user.displayName || user.email || '');
+      setFirebaseIdToken(idToken);
+
+      toast({
+        title: 'Login successful',
+        description: `Welcome ${user.displayName || user.email}`,
+        status: 'success',
+      });
+    } catch (err) {
+      toast({
+        title: 'Login failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
 
   const handleJoin = useCallback(
     async (coveyRoomID: string) => {
@@ -99,6 +127,7 @@ export default function TownSelection(): JSX.Element {
           userName,
           townID: coveyRoomID,
           loginController,
+          firebaseIdToken,
         });
         await newController.connect();
         const videoToken = newController.providerVideoToken;
@@ -243,8 +272,8 @@ export default function TownSelection(): JSX.Element {
               <Heading as='h2' size='lg'>
                 Select a username
               </Heading>
-              <Button onClick={() => {}} variant='outline'>
-                Login
+              <Button onClick={handleFirebaseLogin} variant='outline'>
+                Login with Google
               </Button>
             </Flex>
 
