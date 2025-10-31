@@ -51,6 +51,7 @@ export type ConnectionProperties = {
   userName: string;
   townID: string;
   loginController: LoginController;
+  idToken: string;
 };
 
 /**
@@ -211,11 +212,14 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
    */
   private _interactableEmitter = new EventEmitter();
 
-  public constructor({ userName, townID, loginController }: ConnectionProperties) {
+  private _idToken: string | undefined;
+
+  public constructor({ userName, townID, loginController, idToken }: ConnectionProperties) {
     super();
     this._townID = townID;
     this._userName = userName;
     this._loginController = loginController;
+    this._idToken = idToken;
 
     /*
         The event emitter will show a warning if more than this number of listeners are registered, as it
