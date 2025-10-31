@@ -25,6 +25,7 @@ import {
   TownSettingsUpdate,
   ViewingArea,
 } from '../types/CoveyTownSocket';
+import verifyFirebaseToken from '../lib/AuthenticateFirebase';
 
 /**
  * This is the town route
@@ -198,7 +199,29 @@ export class TownsController extends Controller {
    */
   public async joinTown(socket: CoveyTownSocket) {
     // Parse the client's requested username from the connection
-    const { userName, townID } = socket.handshake.auth as { userName: string; townID: string };
+    const { idToken, userName, townID } = socket.handshake.auth as {
+      idToken?: string;
+      userName: string;
+      townID: string;
+    };
+
+    let finalUsername: string;
+
+    if (idToken) {
+      try {
+        const decoded = await verifyFirebaseToken(idToken);
+        finalUsername = userName || decoded.displayName || decoded.email || decoded.uid;
+      } catch (err) {
+        socket.disconnect(true);
+        return;
+      }
+    } else {
+      if (!userName) {
+        socket.disconnect(true);
+        return;
+      }
+      finalUsername = userName;
+    }
 
     const town = this._townsStore.getTownByID(townID);
     if (!town) {
@@ -209,7 +232,7 @@ export class TownsController extends Controller {
     // Connect the client to the socket.io broadcast room for this town
     socket.join(town.townID);
 
-    const newPlayer = await town.addPlayer(userName, socket);
+    const newPlayer = await town.addPlayer(finalUsername, socket);
     assert(newPlayer.videoToken);
     socket.emit('initialize', {
       userID: newPlayer.id,
