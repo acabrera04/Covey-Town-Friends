@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import assert from 'assert';
 import {
   Box,
@@ -20,13 +20,13 @@ import {
   Tr,
   useToast,
 } from '@chakra-ui/react';
-import {Town} from '../../generated/client';
+import { Town } from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
-import {auth, db} from '../../lib/firebase';
-import {GoogleAuthProvider, signInWithPopup, onAuthStateChanged} from 'firebase/auth';
-import {doc, setDoc, serverTimestamp, getDoc} from 'firebase/firestore';
+import { auth, db } from '../../lib/firebase';
+import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -38,13 +38,13 @@ export default function TownSelection(): JSX.Element {
   const [currentPublicTowns, setCurrentPublicTowns] = useState<Town[]>();
   const [isJoining, setIsJoining] = useState<boolean>(false);
   const loginController = useLoginController();
-  const {setTownController, townsService} = loginController;
-  const {connect: videoConnect} = useVideoContext();
+  const { setTownController, townsService } = loginController;
+  const { connect: videoConnect } = useVideoContext();
 
   const toast = useToast();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async user => {
       setIsAuthLoading(true);
       if (user) {
         try {
@@ -74,7 +74,7 @@ export default function TownSelection(): JSX.Element {
                 photoURL: user.photoURL || '',
                 lastLoginAt: serverTimestamp(),
               },
-              {merge: true}
+              { merge: true },
             );
           }
 
@@ -143,9 +143,7 @@ export default function TownSelection(): JSX.Element {
         status: 'error',
       });
     }
-
-
-  }
+  };
 
   const handleJoin = useCallback(
     async (coveyRoomID: string) => {
@@ -298,9 +296,9 @@ export default function TownSelection(): JSX.Element {
         description: (
           <>
             {privateMessage}Please record these values in case you need to change the town:
-            <br/>
+            <br />
             Town ID: {newTownInfo.townID}
-            <br/>
+            <br />
             Town Editing Password: {newTownInfo.townUpdatePassword}
           </>
         ),
@@ -340,9 +338,9 @@ export default function TownSelection(): JSX.Element {
           <Heading as='h2' size='lg'>
             Select a username
           </Heading>
-            <Button onClick={handleFirebaseLogin} variant='outline'>
-              Login with Google
-            </Button>
+          <Button onClick={handleFirebaseLogin} variant='outline'>
+            Login with Google
+          </Button>
         </Flex>
 
         <FormControl>
@@ -356,7 +354,7 @@ export default function TownSelection(): JSX.Element {
           />
         </FormControl>
       </Box>
-    )
+    );
   }
 
   function UserView() {
@@ -366,28 +364,29 @@ export default function TownSelection(): JSX.Element {
       <Box p='4' borderWidth='0px' borderRadius='lg'>
         <Flex justify='space-between' direction='column' align='center'>
           <Heading as='h2' size='lg' textAlign='center'>
-            Welcome Back, <br/>{userName}!
+            Welcome Back, <br />
+            {userName}!
           </Heading>
           <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
             Logout
           </Button>
         </Flex>
       </Box>
-    )
+    );
   }
-
-
 
   return (
     <>
       <form>
         <Stack>
           {isAuthLoading ? (
-            <Button isLoading variant='outline'>Loading...</Button>
+            <Button isLoading variant='outline'>
+              Loading...
+            </Button>
           ) : firebaseIdToken ? (
-            <UserView/>
+            <UserView />
           ) : (
-            <GuestView/>
+            <GuestView />
           )}
           <Box borderWidth='1px' borderRadius='lg'>
             <Heading p='4' as='h2' size='lg'>
