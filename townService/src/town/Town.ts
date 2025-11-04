@@ -1,6 +1,7 @@
 import { ITiledMap, ITiledMapObjectLayer } from '@jonbell/tiled-map-type-guard';
 import { nanoid } from 'nanoid';
 import { BroadcastOperator } from 'socket.io';
+import admin from 'firebase-admin';
 import InvalidParametersError from '../lib/InvalidParametersError';
 import IVideoClient from '../lib/IVideoClient';
 import Player from '../lib/Player';
@@ -23,7 +24,6 @@ import ConversationArea from './ConversationArea';
 import GameAreaFactory from './games/GameAreaFactory';
 import InteractableArea from './InteractableArea';
 import ViewingArea from './ViewingArea';
-import admin from 'firebase-admin'; // TODO install module
 
 /**
  * The Town class implements the logic for each town: managing the various events that
@@ -131,7 +131,6 @@ export default class Town {
         throw new Error('Firebase ID token could not be verified');
       }
     }
-
 
     const newPlayer = new Player(userName, socket.to(this._townID));
 
