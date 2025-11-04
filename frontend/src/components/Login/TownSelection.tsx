@@ -331,34 +331,64 @@ export default function TownSelection(): JSX.Element {
     }
   };
 
+  function GuestView() {
+    // Component displayed to user's not logged in
+    // Allows user to choose a temporary username, or login with google
+    return (
+      <Box p='4' borderWidth='1px' borderRadius='lg'>
+        <Flex justify='space-between' align='center'>
+          <Heading as='h2' size='lg'>
+            Select a username
+          </Heading>
+            <Button onClick={handleFirebaseLogin} variant='outline'>
+              Login with Google
+            </Button>
+        </Flex>
+
+        <FormControl>
+          <FormLabel htmlFor='name'>Select a username</FormLabel>
+          <Input
+            autoFocus
+            name='name'
+            placeholder='Your name'
+            value={userName}
+            onChange={event => setUserName(event.target.value)}
+          />
+        </FormControl>
+      </Box>
+    )
+  }
+
+  function UserView() {
+    // Component displayed to authenticated users
+    // Informs user that they are logged in and provides a logout button
+    return (
+      <Box p='4' borderWidth='0px' borderRadius='lg'>
+        <Flex justify='space-between' direction='column' align='center'>
+          <Heading as='h2' size='lg' textAlign='center'>
+            Welcome Back, <br/>{userName}!
+          </Heading>
+          <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
+            Logout
+          </Button>
+        </Flex>
+      </Box>
+    )
+  }
+
+
+
   return (
     <>
       <form>
         <Stack>
-          <Box p='4' borderWidth='1px' borderRadius='lg'>
-            <Flex justify='space-between' align='center'>
-              <Heading as='h2' size='lg'>
-                Select a username
-              </Heading>
-              {firebaseIdToken ? <Button onClick={handleFirebaseLogout} variant='outline'> Logout
-                </Button>
-                : <Button onClick={handleFirebaseLogin} variant='outline'>
-                  Login with Google
-                </Button>}
-            </Flex>
-
-            <FormControl>
-              <FormLabel htmlFor='name'>{firebaseIdToken ? 'You are logged in as:' : 'Name'}</FormLabel>
-              <Input
-                autoFocus
-                disabled={!!firebaseIdToken}
-                name='name'
-                placeholder='Your name'
-                value={userName}
-                onChange={event => setUserName(event.target.value)}
-              />
-            </FormControl>
-          </Box>
+          {isAuthLoading ? (
+            <Button isLoading variant='outline'>Loading...</Button>
+          ) : firebaseIdToken ? (
+            <UserView/>
+          ) : (
+            <GuestView/>
+          )}
           <Box borderWidth='1px' borderRadius='lg'>
             <Heading p='4' as='h2' size='lg'>
               Create a New Town
