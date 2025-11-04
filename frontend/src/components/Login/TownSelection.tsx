@@ -24,9 +24,12 @@ import { Town } from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
+import { auth } from '../../lib/firebase';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
+  const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
   const [newTownName, setNewTownName] = useState<string>('');
   const [newTownIsPublic, setNewTownIsPublic] = useState<boolean>(true);
   const [townIDToJoin, setTownIDToJoin] = useState<string>('');
@@ -50,6 +53,31 @@ export default function TownSelection(): JSX.Element {
       clearInterval(timer);
     };
   }, [updateTownListings]);
+
+  const handleFirebaseLogin = async () => {
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+
+      const idToken = await user.getIdToken();
+
+      setUserName(user.displayName || user.email || '');
+      setFirebaseIdToken(idToken);
+
+      toast({
+        title: 'Login successful',
+        description: `Welcome ${user.displayName || user.email}`,
+        status: 'success',
+      });
+    } catch (err) {
+      toast({
+        title: 'Login failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
 
   const handleJoin = useCallback(
     async (coveyRoomID: string) => {
@@ -99,6 +127,7 @@ export default function TownSelection(): JSX.Element {
           userName,
           townID: coveyRoomID,
           loginController,
+          idToken: firebaseIdToken ?? 'debug-token',
         });
         await newController.connect();
         const videoToken = newController.providerVideoToken;
@@ -133,7 +162,7 @@ export default function TownSelection(): JSX.Element {
         }
       }
     },
-    [setTownController, userName, toast, videoConnect, loginController],
+    [userName, loginController, firebaseIdToken, videoConnect, setTownController, toast],
   );
 
   const handleCreate = async () => {
@@ -239,9 +268,14 @@ export default function TownSelection(): JSX.Element {
       <form>
         <Stack>
           <Box p='4' borderWidth='1px' borderRadius='lg'>
-            <Heading as='h2' size='lg'>
-              Select a username
-            </Heading>
+            <Flex justify='space-between' align='center'>
+              <Heading as='h2' size='lg'>
+                Select a username
+              </Heading>
+              <Button onClick={handleFirebaseLogin} variant='outline'>
+                Login with Google
+              </Button>
+            </Flex>
 
             <FormControl>
               <FormLabel htmlFor='name'>Name</FormLabel>
@@ -258,7 +292,7 @@ export default function TownSelection(): JSX.Element {
             <Heading p='4' as='h2' size='lg'>
               Create a New Town
             </Heading>
-            <Flex p='4'>
+            <Flex p='4' align='flex-end' gap='4'>
               <Box flex='1'>
                 <FormControl>
                   <FormLabel htmlFor='townName'>New Town Name</FormLabel>
@@ -302,9 +336,9 @@ export default function TownSelection(): JSX.Element {
             <Heading p='4' as='h2' size='lg'>
               Join an Existing Town
             </Heading>
-            <Box borderWidth='1px' borderRadius='lg'>
-              <Flex p='4'>
-                <FormControl>
+            <Box borderWidth='1px' borderRadius='lg' p='4' width='100%'>
+              <Flex align='flex-end' gap='4'>
+                <FormControl flex='1'>
                   <FormLabel htmlFor='townIDToJoin'>Town ID</FormLabel>
                   <Input
                     name='townIDToJoin'
