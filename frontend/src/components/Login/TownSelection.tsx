@@ -98,6 +98,7 @@ export default function TownSelection(): JSX.Element {
       setCurrentPublicTowns(towns.sort((a, b) => b.currentOccupancy - a.currentOccupancy));
     });
   }, [townsService]);
+
   useEffect(() => {
     updateTownListings();
     const timer = setInterval(updateTownListings, 2000);
@@ -109,7 +110,6 @@ export default function TownSelection(): JSX.Element {
   const handleFirebaseLogin = async () => {
     try {
       const provider = new GoogleAuthProvider();
-
       await signInWithPopup(auth, provider);
 
       toast({
@@ -126,7 +126,7 @@ export default function TownSelection(): JSX.Element {
     }
   };
 
-  const logout = async () => {
+  const handleFirebaseLogout = async () => {
     try {
       await auth.signOut();
       await setFirebaseIdToken(undefined);
@@ -340,7 +340,7 @@ export default function TownSelection(): JSX.Element {
               <Heading as='h2' size='lg'>
                 Select a username
               </Heading>
-              {firebaseIdToken ? <Button onClick={logout} variant='outline'> Logout
+              {firebaseIdToken ? <Button onClick={handleFirebaseLogout} variant='outline'> Logout
                 </Button>
                 : <Button onClick={handleFirebaseLogin} variant='outline'>
                   Login with Google
