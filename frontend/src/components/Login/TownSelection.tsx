@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import assert from 'assert';
 import {
   Box,
@@ -20,27 +20,78 @@ import {
   Tr,
   useToast,
 } from '@chakra-ui/react';
-import { Town } from '../../generated/client';
+import {Town} from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
-import { auth, db } from '../../lib/firebase';
-import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import {auth, db} from '../../lib/firebase';
+import {GoogleAuthProvider, signInWithPopup, onAuthStateChanged} from 'firebase/auth';
+import {doc, setDoc, serverTimestamp, getDoc} from 'firebase/firestore';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
   const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [newTownName, setNewTownName] = useState<string>('');
   const [newTownIsPublic, setNewTownIsPublic] = useState<boolean>(true);
   const [townIDToJoin, setTownIDToJoin] = useState<string>('');
   const [currentPublicTowns, setCurrentPublicTowns] = useState<Town[]>();
   const [isJoining, setIsJoining] = useState<boolean>(false);
   const loginController = useLoginController();
-  const { setTownController, townsService } = loginController;
-  const { connect: videoConnect } = useVideoContext();
+  const {setTownController, townsService} = loginController;
+  const {connect: videoConnect} = useVideoContext();
 
   const toast = useToast();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      setIsAuthLoading(true);
+      if (user) {
+        try {
+          const idToken = await user.getIdToken();
+
+          // Check if user document exists
+          const userDocRef = doc(db, 'users', user.uid);
+          const userDocSnap = await getDoc(userDocRef);
+
+          if (!userDocSnap.exists()) {
+            // Create new user document
+            await setDoc(userDocRef, {
+              displayName: user.displayName || '',
+              email: user.email || '',
+              photoURL: user.photoURL || '',
+              bio: '',
+              createdAt: serverTimestamp(),
+              lastLoginAt: serverTimestamp(),
+            });
+          } else {
+            // Update lastLoginAt for existing users
+            await setDoc(
+              userDocRef,
+              {
+                displayName: user.displayName || '',
+                email: user.email || '',
+                photoURL: user.photoURL || '',
+                lastLoginAt: serverTimestamp(),
+              },
+              {merge: true}
+            );
+          }
+
+          setUserName(user.displayName || user.email || '');
+          setFirebaseIdToken(idToken);
+        } catch (error) {
+          console.error('Error syncing user data:', error);
+        }
+      } else {
+        setUserName('');
+        setFirebaseIdToken(undefined);
+      }
+      setIsAuthLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const updateTownListings = useCallback(() => {
     townsService.listTowns().then(towns => {
@@ -58,41 +109,12 @@ export default function TownSelection(): JSX.Element {
   const handleFirebaseLogin = async () => {
     try {
       const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-      const idToken = await user.getIdToken();
 
-      // Check if user document exists
-      const userDocRef = doc(db, 'users', user.uid);
-      const userDocSnap = await getDoc(userDocRef);
-
-      if (!userDocSnap.exists()) {
-        // Create new user document
-        await setDoc(userDocRef, {
-          displayName: user.displayName || '',
-          email: user.email || '',
-          createdAt: serverTimestamp(),
-          lastLoginAt: serverTimestamp(),
-        });
-      } else {
-        // Update lastLoginAt for existing users
-        await setDoc(
-          userDocRef,
-          {
-            displayName: user.displayName || '',
-            email: user.email || '',
-            lastLoginAt: serverTimestamp(),
-          },
-          { merge: true }
-        );
-      }
-
-      setUserName(user.displayName || user.email || '');
-      setFirebaseIdToken(idToken);
+      await signInWithPopup(auth, provider);
 
       toast({
         title: 'Login successful',
-        description: `Welcome ${user.displayName || user.email}`,
+        description: `Welcome back!`,
         status: 'success',
       });
     } catch (err) {
@@ -103,6 +125,27 @@ export default function TownSelection(): JSX.Element {
       });
     }
   };
+
+  const logout = async () => {
+    try {
+      await auth.signOut();
+      await setFirebaseIdToken(undefined);
+
+      toast({
+        title: 'Logged out successfully',
+        description: 'Goodbye!',
+        status: 'success',
+      });
+    } catch (err) {
+      toast({
+        title: 'Logout failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+
+
+  }
 
   const handleJoin = useCallback(
     async (coveyRoomID: string) => {
@@ -255,9 +298,9 @@ export default function TownSelection(): JSX.Element {
         description: (
           <>
             {privateMessage}Please record these values in case you need to change the town:
-            <br />
+            <br/>
             Town ID: {newTownInfo.townID}
-            <br />
+            <br/>
             Town Editing Password: {newTownInfo.townUpdatePassword}
           </>
         ),
@@ -297,15 +340,18 @@ export default function TownSelection(): JSX.Element {
               <Heading as='h2' size='lg'>
                 Select a username
               </Heading>
-              <Button onClick={handleFirebaseLogin} variant='outline'>
-                Login with Google
-              </Button>
+              {firebaseIdToken ? <Button onClick={logout} variant='outline'> Logout
+                </Button>
+                : <Button onClick={handleFirebaseLogin} variant='outline'>
+                  Login with Google
+                </Button>}
             </Flex>
 
             <FormControl>
-              <FormLabel htmlFor='name'>Name</FormLabel>
+              <FormLabel htmlFor='name'>{firebaseIdToken ? 'You are logged in as:' : 'Name'}</FormLabel>
               <Input
                 autoFocus
+                disabled={!!firebaseIdToken}
                 name='name'
                 placeholder='Your name'
                 value={userName}
