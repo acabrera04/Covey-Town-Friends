@@ -60,8 +60,32 @@ export default function TownSelection(): JSX.Element {
       const provider = new GoogleAuthProvider();
       const result = await signInWithPopup(auth, provider);
       const user = result.user;
-
       const idToken = await user.getIdToken();
+
+      // Check if user document exists
+      const userDocRef = doc(db, 'users', user.uid);
+      const userDocSnap = await getDoc(userDocRef);
+
+      if (!userDocSnap.exists()) {
+        // Create new user document
+        await setDoc(userDocRef, {
+          displayName: user.displayName || '',
+          email: user.email || '',
+          createdAt: serverTimestamp(),
+          lastLoginAt: serverTimestamp(),
+        });
+      } else {
+        // Update lastLoginAt for existing users
+        await setDoc(
+          userDocRef,
+          {
+            displayName: user.displayName || '',
+            email: user.email || '',
+            lastLoginAt: serverTimestamp(),
+          },
+          { merge: true }
+        );
+      }
 
       setUserName(user.displayName || user.email || '');
       setFirebaseIdToken(idToken);
