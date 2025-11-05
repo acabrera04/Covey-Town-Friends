@@ -21,8 +21,6 @@ jobs:
       - uses: actions/setup-node@v3
         with:
           node-version: '18.18.0'
-      - name: Ensure npm@9
-        run: npm install -g npm@9
 
       - name: Build and test backend service
         env: # Pass the Twilio secrets into environmental variables for the backend tests to use
