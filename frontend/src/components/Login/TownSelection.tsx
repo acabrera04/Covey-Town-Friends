@@ -77,7 +77,12 @@ export default function TownSelection(): JSX.Element {
             );
           }
 
-          setUserName(user.displayName || user.email || '');
+          /*
+          TODO:
+          Come up with a better solution for a scenario where we're unable to grab username
+          Perhaps this can be handled when implementing other login methods?
+          */
+          setUserName(user.displayName || '');
           setFirebaseIdToken(idToken);
         } catch (error) {
           console.error('Error syncing user data:', error);
