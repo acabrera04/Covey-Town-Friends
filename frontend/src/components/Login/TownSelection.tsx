@@ -60,7 +60,6 @@ export default function TownSelection(): JSX.Element {
               displayName: user.displayName || '',
               email: user.email || '',
               photoURL: user.photoURL || '',
-              bio: '',
               createdAt: serverTimestamp(),
               lastLoginAt: serverTimestamp(),
             });
