@@ -14,10 +14,10 @@ export default class Player {
   /** The player's username, which is not guaranteed to be unique within the town * */
   private readonly _userName: string;
 
-  /** The secret token that allows this client to access our Covey.Town service for this town **/
+  /** The secret token that allows this client to access our Covey.Town service for this town * */
   private readonly _sessionToken: string;
 
-  /** The secret token that allows this client to access our video resources for this town **/
+  /** The secret token that allows this client to access our video resources for this town * */
   private _videoToken?: string;
 
   /** The uuid token for this user for login functionality */
