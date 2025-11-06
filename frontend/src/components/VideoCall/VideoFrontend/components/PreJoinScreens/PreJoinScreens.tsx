@@ -8,6 +8,7 @@ import { useParams } from 'react-router-dom';
 import useVideoContext from '../../hooks/useVideoContext/useVideoContext';
 import { Heading, Text } from '@chakra-ui/react';
 import TownSelection from '../../../../Login/TownSelection';
+import Login from '../../../../Login/Login';
 import { TownJoinResponse } from '../../../../../types/CoveyTownSocket';
 
 export enum Steps {
@@ -43,6 +44,7 @@ export default function PreJoinScreens() {
         to hang out in, or join an existing one.
       </Text>
         <DeviceSelectionScreen />
+        <Login />
         <TownSelection />
     </IntroContainer>
   );
