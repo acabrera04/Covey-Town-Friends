@@ -57,9 +57,12 @@ describe('getFriendsOfUser', () => {
   });
 
   it('handles errors gracefully and returns an empty array', async () => {
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     (getDocs as jest.Mock).mockRejectedValue(new Error('Firestore error'));
 
     const friends = await getFriendsOfUser(mockUID);
     expect(friends).toEqual([]);
+
+    errorSpy.mockRestore();
   });
 });
