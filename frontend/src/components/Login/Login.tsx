@@ -134,7 +134,7 @@ export default function Login(): JSX.Element {
               <Heading p='4' as='h2' size='lg'>
                 {isSignupMode ? 'Create an account' : 'Log in'}
               </Heading>
-              <Flex p='4' align='flex-end' gap='4' direction='column'>
+              <Flex p='4' align='center' gap='4' direction='column'>
                 {isSignupMode ? (
                   <FormControl isRequired>
                     <FormLabel>Username</FormLabel>
@@ -171,11 +171,7 @@ export default function Login(): JSX.Element {
                   />
                   <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
                 </FormControl>
-
                 <Flex gap='2' mt='4' align='center'>
-                  <Button onClick={handleFirebaseLogin} variant='outline'>
-                    {isSignupMode ? 'Signup' : 'Login'} with Google
-                  </Button>
                   <Button
                     colorScheme='blue'
                     onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
@@ -190,6 +186,12 @@ export default function Login(): JSX.Element {
                     {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
                   </Button>
                 </Flex>
+                <Heading p='3' as='h3' size='md'>
+                  Or
+                </Heading>
+                <Button onClick={handleFirebaseLogin} variant='outline'>
+                  {isSignupMode ? 'Signup' : 'Login'} with Google
+                </Button>
               </Flex>
             </Box>
           </ModalBody>
