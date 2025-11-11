@@ -105,24 +105,22 @@ export default function Login(): JSX.Element {
 
   return (
     <>
-      <Box p='4' borderWidth='1px' borderRadius='lg'>
-        <Flex justify='center' align='center'>
-          <Button
-            onClick={() => {
-              setIsSignupMode(true);
-              onOpen();
-            }}>
-            Signup
-          </Button>
-          <Button
-            onClick={() => {
-              setIsSignupMode(false);
-              onOpen();
-            }}>
-            Login
-          </Button>
-        </Flex>
-      </Box>
+      <Flex justify='center' align='center' padding='2' margin='2' gap='2'>
+        <Button
+          onClick={() => {
+            setIsSignupMode(true);
+            onOpen();
+          }}>
+          Signup
+        </Button>
+        <Button
+          onClick={() => {
+            setIsSignupMode(false);
+            onOpen();
+          }}>
+          Login
+        </Button>
+      </Flex>
 
       <Modal isOpen={isOpen} onClose={clearAndClose} size='xl'>
         <ModalOverlay />
