@@ -24,11 +24,13 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  updateProfile,
 } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const [userName, setUserName] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
   const [userPassword, setUserPassword] = useState<string>('');
   const [loading, setLoading] = useState(false);
@@ -58,7 +60,6 @@ export default function Login(): JSX.Element {
         description: `Welcome back!`,
         status: 'success',
       });
-      setIsSignedIn(true);
       clearAndClose();
     } catch (err) {
       toast({
@@ -72,6 +73,9 @@ export default function Login(): JSX.Element {
   const handleFirebaseSignup = async () => {
     try {
       await createUserWithEmailAndPassword(auth, userEmail, userPassword);
+      if (auth.currentUser && userName && userName.length > 0) {
+        await updateProfile(auth.currentUser, { displayName: userName });
+      }
 
       toast({
         title: 'Signup successful',
@@ -116,6 +120,20 @@ export default function Login(): JSX.Element {
                 {isSignupMode ? 'Create an account' : 'Log in'}
               </Heading>
               <Flex p='4' align='flex-end' gap='4' direction='column'>
+                {isSignupMode ? (
+                  <FormControl isRequired>
+                    <FormLabel>Username</FormLabel>
+                    <Input
+                      name='username'
+                      placeholder='username'
+                      value={userName}
+                      onChange={e => setUserName(e.target.value)}
+                      type='username'
+                    />
+                  </FormControl>
+                ) : (
+                  <></>
+                )}
                 <FormControl isRequired>
                   <FormLabel>Email</FormLabel>
                   <Input
