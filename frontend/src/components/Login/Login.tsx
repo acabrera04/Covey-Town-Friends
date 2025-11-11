@@ -50,6 +50,7 @@ export default function Login(): JSX.Element {
 
   const clearAndClose = () => {
     setUserEmail('');
+    setUserName('');
     setUserPassword('');
     setLoading(false);
     onClose();
@@ -123,7 +124,7 @@ export default function Login(): JSX.Element {
         </Flex>
       </Box>
 
-      <Modal isOpen={isOpen} onClose={onClose} size='xl'>
+      <Modal isOpen={isOpen} onClose={clearAndClose} size='xl'>
         <ModalOverlay />
         <ModalContent>
           <ModalHeader>{isSignupMode ? 'Signup' : 'Login'}</ModalHeader>
