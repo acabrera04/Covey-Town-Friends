@@ -173,16 +173,13 @@ export default function Login(): JSX.Element {
 
                 <Flex gap='2' mt='4' align='center'>
                   <Button onClick={handleFirebaseLogin} variant='outline'>
-                    Login with Google
+                    {isSignupMode ? 'Signup' : 'Login'} with Google
                   </Button>
                   <Button
                     colorScheme='blue'
                     onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
                     isDisabled={loading || !userEmail || !userPassword}>
                     {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
-                  </Button>
-                  <Button variant='ghost' onClick={onClose} isDisabled={loading}>
-                    Cancel
                   </Button>
                   <Button
                     variant='link'
