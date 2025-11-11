@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Modal,
   ModalOverlay,
@@ -11,7 +11,6 @@ import {
   Box,
   Heading,
   Flex,
-  Text,
   FormControl,
   FormLabel,
   Input,
@@ -24,12 +23,14 @@ import {
   signInWithPopup,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  onAuthStateChanged,
   updateProfile,
 } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(!!auth.currentUser);
   const [userName, setUserName] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
   const [userPassword, setUserPassword] = useState<string>('');
@@ -37,6 +38,15 @@ export default function Login(): JSX.Element {
   const [isSignupMode, setIsSignupMode] = useState(false);
 
   const toast = useToast();
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, user => {
+      setIsLoggedIn(!!user);
+    });
+    return () => unsubscribe();
+  });
+
+  if (isLoggedIn) return <></>;
 
   const clearAndClose = () => {
     setUserEmail('');
@@ -94,20 +104,24 @@ export default function Login(): JSX.Element {
 
   return (
     <>
-      <Button
-        onClick={() => {
-          setIsSignupMode(true);
-          onOpen();
-        }}>
-        Signup
-      </Button>
-      <Button
-        onClick={() => {
-          setIsSignupMode(false);
-          onOpen();
-        }}>
-        Login
-      </Button>
+      <Box p='4' borderWidth='1px' borderRadius='lg'>
+        <Flex justify='center' align='center'>
+          <Button
+            onClick={() => {
+              setIsSignupMode(true);
+              onOpen();
+            }}>
+            Signup
+          </Button>
+          <Button
+            onClick={() => {
+              setIsSignupMode(false);
+              onOpen();
+            }}>
+            Login
+          </Button>
+        </Flex>
+      </Box>
 
       <Modal isOpen={isOpen} onClose={onClose} size='xl'>
         <ModalOverlay />
