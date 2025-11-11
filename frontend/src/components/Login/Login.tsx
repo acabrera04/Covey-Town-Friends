@@ -17,8 +17,14 @@ import {
   Input,
   FormHelperText,
   Spinner,
+  useToast,
 } from '@chakra-ui/react';
-import { signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
+import {
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+} from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 
 export default function Login(): JSX.Element {
@@ -26,46 +32,59 @@ export default function Login(): JSX.Element {
   const [userEmail, setUserEmail] = useState<string>('');
   const [userPassword, setUserPassword] = useState<string>('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [isSignupMode, setIsSignupMode] = useState(false);
+
+  const toast = useToast();
 
   const clearAndClose = () => {
     setUserEmail('');
     setUserPassword('');
-    setError(null);
     setLoading(false);
     onClose();
   };
 
-  const handleAuthError = (err: unknown) => {
-    setLoading(false);
-    if (err && typeof err === 'object' && 'message' in err) {
-      // @ts-ignore access message
-      setError((err as any).message);
-    } else {
-      setError('Authentication failed');
-    }
-  };
-
-  const handleLogin = async () => {
-    setError(null);
-    setLoading(true);
+  const handleFirebaseLogin = async () => {
     try {
-      await signInWithEmailAndPassword(auth, userEmail, userPassword);
+      // If email field is empty then default to signing in with Google
+      if (!userEmail) {
+        const provider = new GoogleAuthProvider();
+        await signInWithPopup(auth, provider);
+      } else {
+        await signInWithEmailAndPassword(auth, userEmail, userPassword);
+      }
+
+      toast({
+        title: 'Login successful',
+        description: `Welcome back!`,
+        status: 'success',
+      });
+      setIsSignedIn(true);
       clearAndClose();
     } catch (err) {
-      handleAuthError(err);
+      toast({
+        title: 'Login failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
     }
   };
 
-  const handleSignup = async () => {
-    setError(null);
-    setLoading(true);
+  const handleFirebaseSignup = async () => {
     try {
       await createUserWithEmailAndPassword(auth, userEmail, userPassword);
+
+      toast({
+        title: 'Signup successful',
+        description: `Welcome!`,
+        status: 'success',
+      });
       clearAndClose();
     } catch (err) {
-      handleAuthError(err);
+      toast({
+        title: 'Signup failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
     }
   };
 
@@ -120,16 +139,13 @@ export default function Login(): JSX.Element {
                   <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
                 </FormControl>
 
-                {error && (
-                  <Text color='red.500' fontSize='sm'>
-                    {error}
-                  </Text>
-                )}
-
                 <Flex gap='2' mt='4' align='center'>
+                  <Button onClick={handleFirebaseLogin} variant='outline'>
+                    Login with Google
+                  </Button>
                   <Button
                     colorScheme='blue'
-                    onClick={isSignupMode ? handleSignup : handleLogin}
+                    onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
                     isDisabled={loading || !userEmail || !userPassword}>
                     {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
                   </Button>
