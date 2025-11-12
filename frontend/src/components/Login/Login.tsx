@@ -103,9 +103,15 @@ export default function Login(): JSX.Element {
       });
       clearAndClose();
     } catch (err) {
+      let errorMessage;
+      if (err instanceof Error && err.message === 'Firebase: Error (auth/email-already-in-use).') {
+        errorMessage = 'Email is already in use';
+      } else {
+        errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      }
       toast({
         title: 'Signup failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: errorMessage,
         status: 'error',
       });
     }
