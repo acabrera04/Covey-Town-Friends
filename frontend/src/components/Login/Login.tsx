@@ -51,6 +51,7 @@ export default function Login(): JSX.Element {
     setUserEmail('');
     setUserName('');
     setUserPassword('');
+    setUserConfirmPassword('');
     setLoading(false);
     onClose();
   };
