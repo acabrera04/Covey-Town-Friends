@@ -32,6 +32,7 @@ export default function Login(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
   const [userPassword, setUserPassword] = useState<string>('');
+  const [userConfirmPassword, setUserConfirmPassword] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [isSignupMode, setIsSignupMode] = useState(false);
 
@@ -81,6 +82,14 @@ export default function Login(): JSX.Element {
 
   const handleFirebaseSignup = async () => {
     try {
+      if (userPassword != userConfirmPassword) {
+        toast({
+          title: 'Passwords do not match',
+          description: `Ensure that passwords match`,
+          status: 'error',
+        });
+        return;
+      }
       await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       if (auth.currentUser && userName && userName.length > 0) {
         await updateProfile(auth.currentUser, { displayName: userName });
@@ -164,6 +173,16 @@ export default function Login(): JSX.Element {
                   type='password'
                 />
                 <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
+              </FormControl>
+              <FormControl isRequired>
+                <FormLabel>Confirm Password</FormLabel>
+                <Input
+                  name='password'
+                  placeholder='password'
+                  value={userConfirmPassword}
+                  onChange={e => setUserConfirmPassword(e.target.value)}
+                  type='password'
+                />
               </FormControl>
               <Flex gap='2' mt='4' align='center'>
                 <Button
