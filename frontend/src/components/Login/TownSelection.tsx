@@ -25,7 +25,7 @@ import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
 import { auth, db } from '../../lib/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function TownSelection(): JSX.Element {
@@ -37,6 +37,7 @@ export default function TownSelection(): JSX.Element {
   const [townIDToJoin, setTownIDToJoin] = useState<string>('');
   const [currentPublicTowns, setCurrentPublicTowns] = useState<Town[]>();
   const [isJoining, setIsJoining] = useState<boolean>(false);
+  const [updateUserName, setUpdateUserName] = useState<string>('');
   const loginController = useLoginController();
   const { setTownController, townsService } = loginController;
   const { connect: videoConnect } = useVideoContext();
@@ -127,6 +128,13 @@ export default function TownSelection(): JSX.Element {
         description: err instanceof Error ? err.message : 'Unknown error',
         status: 'error',
       });
+    }
+  };
+
+  const handleUpdateUsername = async () => {
+    if (auth.currentUser && userName && userName.length > 0) {
+      await updateProfile(auth.currentUser, { displayName: updateUserName });
+      setUserName(updateUserName);
     }
   };
 
@@ -352,6 +360,25 @@ export default function TownSelection(): JSX.Element {
           <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
             Logout
           </Button>
+          <Box p='4' borderWidth='1px' borderRadius='lg'>
+            <Flex justify='space-between' align='center'>
+              <Heading as='h2' size='lg'>
+                Update username
+              </Heading>
+            </Flex>
+            <FormControl>
+              <Input
+                autoFocus
+                name='name'
+                placeholder='Your name'
+                value={userName}
+                onChange={event => setUpdateUserName(event.target.value)}
+              />
+              <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
+                Update
+              </Button>
+            </FormControl>
+          </Box>
         </Flex>
       </Box>
     );
