@@ -3,12 +3,10 @@ import {
   Modal,
   ModalOverlay,
   ModalContent,
-  ModalHeader,
   ModalBody,
   ModalCloseButton,
   useDisclosure,
   Button,
-  Box,
   Heading,
   Flex,
   FormControl,
@@ -127,70 +125,64 @@ export default function Login(): JSX.Element {
         <ModalContent>
           <ModalCloseButton />
           <ModalBody pb={6} margin='10px' padding='5px'>
-            <Box borderWidth='1px' borderRadius='lg'>
-              <Heading p='4' as='h2' size='lg'>
-                {isSignupMode ? 'Create an account' : 'Log in'}
-              </Heading>
-              <Flex p='4' align='center' gap='4' direction='column'>
-                {isSignupMode ? (
-                  <FormControl isRequired>
-                    <FormLabel>Username</FormLabel>
-                    <Input
-                      name='username'
-                      placeholder='username'
-                      value={userName}
-                      onChange={e => setUserName(e.target.value)}
-                      type='username'
-                    />
-                  </FormControl>
-                ) : (
-                  <></>
-                )}
+            <Heading p='4' as='h2' size='lg'>
+              {isSignupMode ? 'Create an account' : 'Log in'}
+            </Heading>
+            <Flex p='4' align='center' gap='4' direction='column'>
+              {isSignupMode ? (
                 <FormControl isRequired>
-                  <FormLabel>Email</FormLabel>
+                  <FormLabel>Username</FormLabel>
                   <Input
-                    name='email'
-                    placeholder='you@example.com'
-                    value={userEmail}
-                    onChange={e => setUserEmail(e.target.value)}
-                    type='email'
+                    name='username'
+                    placeholder='username'
+                    value={userName}
+                    onChange={e => setUserName(e.target.value)}
+                    type='username'
                   />
                 </FormControl>
+              ) : (
+                <></>
+              )}
+              <FormControl isRequired>
+                <FormLabel>Email</FormLabel>
+                <Input
+                  name='email'
+                  placeholder='you@example.com'
+                  value={userEmail}
+                  onChange={e => setUserEmail(e.target.value)}
+                  type='email'
+                />
+              </FormControl>
 
-                <FormControl isRequired>
-                  <FormLabel>Password</FormLabel>
-                  <Input
-                    name='password'
-                    placeholder='password'
-                    value={userPassword}
-                    onChange={e => setUserPassword(e.target.value)}
-                    type='password'
-                  />
-                  <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
-                </FormControl>
-                <Flex gap='2' mt='4' align='center'>
-                  <Button
-                    colorScheme='blue'
-                    onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
-                    isDisabled={loading || !userEmail || !userPassword}>
-                    {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
-                  </Button>
-                  <Button
-                    variant='link'
-                    onClick={() => setIsSignupMode(s => !s)}
-                    ml='auto'
-                    size='sm'>
-                    {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
-                  </Button>
-                </Flex>
-                <Heading p='3' as='h3' size='md'>
-                  Or
-                </Heading>
-                <Button onClick={handleFirebaseLogin} variant='outline'>
-                  {isSignupMode ? 'Signup' : 'Login'} with Google
+              <FormControl isRequired>
+                <FormLabel>Password</FormLabel>
+                <Input
+                  name='password'
+                  placeholder='password'
+                  value={userPassword}
+                  onChange={e => setUserPassword(e.target.value)}
+                  type='password'
+                />
+                <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
+              </FormControl>
+              <Flex gap='2' mt='4' align='center'>
+                <Button
+                  colorScheme='blue'
+                  onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
+                  isDisabled={loading || !userEmail || !userPassword}>
+                  {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
+                </Button>
+                <Button variant='link' onClick={() => setIsSignupMode(s => !s)} ml='auto' size='sm'>
+                  {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
                 </Button>
               </Flex>
-            </Box>
+              <Heading p='3' as='h3' size='md'>
+                Or
+              </Heading>
+              <Button onClick={handleFirebaseLogin} variant='outline'>
+                {isSignupMode ? 'Signup' : 'Login'} with Google
+              </Button>
+            </Flex>
           </ModalBody>
         </ModalContent>
       </Modal>
