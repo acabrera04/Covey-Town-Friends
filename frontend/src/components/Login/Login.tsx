@@ -179,18 +179,27 @@ export default function Login(): JSX.Element {
                   onChange={e => setUserPassword(e.target.value)}
                   type='password'
                 />
-                <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
+                {isSignupMode ? (
+                  <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
+                ) : (
+                  <></>
+                )}
               </FormControl>
-              <FormControl isRequired>
-                <FormLabel>Confirm Password</FormLabel>
-                <Input
-                  name='password'
-                  placeholder='password'
-                  value={userConfirmPassword}
-                  onChange={e => setUserConfirmPassword(e.target.value)}
-                  type='password'
-                />
-              </FormControl>
+              {isSignupMode ? (
+                <FormControl isRequired>
+                  <FormLabel>Confirm Password</FormLabel>
+                  <Input
+                    name='password'
+                    placeholder='password'
+                    value={userConfirmPassword}
+                    onChange={e => setUserConfirmPassword(e.target.value)}
+                    type='password'
+                  />
+                  <FormHelperText>Passwords must match</FormHelperText>
+                </FormControl>
+              ) : (
+                <></>
+              )}
               <Flex gap='2' mt='4' align='center'>
                 <Button
                   colorScheme='blue'
