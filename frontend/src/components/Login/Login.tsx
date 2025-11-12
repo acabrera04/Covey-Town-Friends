@@ -125,9 +125,8 @@ export default function Login(): JSX.Element {
       <Modal isOpen={isOpen} onClose={clearAndClose} size='xl'>
         <ModalOverlay />
         <ModalContent>
-          <ModalHeader>{isSignupMode ? 'Signup' : 'Login'}</ModalHeader>
           <ModalCloseButton />
-          <ModalBody pb={6}>
+          <ModalBody pb={6} margin='10px' padding='5px'>
             <Box borderWidth='1px' borderRadius='lg'>
               <Heading p='4' as='h2' size='lg'>
                 {isSignupMode ? 'Create an account' : 'Log in'}
