@@ -1,7 +1,6 @@
 // Friendship class representing an accepted friendship
 export class Friendship {
   id: string;
-
   users: string[];
   createdAt: Date;
 
