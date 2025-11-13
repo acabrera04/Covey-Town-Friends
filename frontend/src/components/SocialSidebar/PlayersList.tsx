@@ -1,9 +1,11 @@
 import { Box, Button, Heading, ListItem, OrderedList, Tooltip } from '@chakra-ui/react';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { usePlayers } from '../../classes/TownController';
 import useTownController from '../../hooks/useTownController';
 import PlayerName from './PlayerName';
-
+import { getFriendsOfUser } from '../../lib/friends';
+import { auth } from '../../lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
 /**
  * Lists the current players in the town, along with the current town's name and ID
  *
@@ -14,7 +16,25 @@ export default function PlayersInTownList(): JSX.Element {
   const players = usePlayers();
   const { friendlyName, townID } = useTownController();
 
-  const friendsList = ['acabrera04', 'jcg66', 'declanblanc'];
+  const [friendsList, setFriendsList] = useState<string[]>([]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, user => {
+      if (!user) {
+        setFriendsList([]);
+        return;
+      }
+      console.log(user)
+      getFriendsOfUser(user.uid)
+        .then(list => setFriendsList(list))
+        .catch(err => {
+          console.error('Failed to load friends:', err);
+          setFriendsList([]);
+        });
+    });
+    
+    return () => unsubscribe();
+  }, []);
 
   const sorted = players.concat([]);
   sorted.sort((p1, p2) =>
