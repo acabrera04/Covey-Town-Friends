@@ -84,6 +84,7 @@ export default function TownSelection(): JSX.Element {
           Perhaps this can be handled when implementing other login methods?
           */
           setUserName(user.displayName || '');
+          setUpdateUserName(userName);
           setFirebaseIdToken(idToken);
         } catch (error) {
           console.error('Error syncing user data:', error);
@@ -351,36 +352,34 @@ export default function TownSelection(): JSX.Element {
     // Component displayed to authenticated users
     // Informs user that they are logged in and provides a logout button
     return (
-      <Box p='4' borderWidth='0px' borderRadius='lg'>
-        <Flex justify='space-between' direction='column' align='center'>
-          <Heading as='h2' size='lg' textAlign='center'>
-            Welcome Back, <br />
-            {userName}!
-          </Heading>
-          <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
-            Logout
-          </Button>
-          <Box p='4' borderWidth='1px' borderRadius='lg'>
-            <Flex justify='space-between' align='center'>
-              <Heading as='h2' size='lg'>
-                Update username
-              </Heading>
-            </Flex>
-            <FormControl>
-              <Input
-                autoFocus
-                name='name'
-                placeholder='Your name'
-                value={userName}
-                onChange={event => setUpdateUserName(event.target.value)}
-              />
-              <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
-                Update
-              </Button>
-            </FormControl>
-          </Box>
-        </Flex>
-      </Box>
+      <Flex justify='space-between' direction='column' align='center'>
+        <Heading as='h2' size='lg' textAlign='center'>
+          Welcome Back, <br />
+          {userName}!
+        </Heading>
+        <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
+          Logout
+        </Button>
+        <Box p='4' borderWidth='1px' borderRadius='lg' width='100%' margin='10px'>
+          <Flex justify='space-between' align='center'>
+            <Heading as='h2' size='lg'>
+              Update username
+            </Heading>
+          </Flex>
+          <FormControl>
+            <Input
+              autoFocus
+              name='name'
+              placeholder='Your name'
+              value={updateUserName}
+              onChange={event => setUpdateUserName(event.target.value)}
+            />
+            <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
+              Update
+            </Button>
+          </FormControl>
+        </Box>
+      </Flex>
     );
   }
 
