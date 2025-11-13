@@ -1,5 +1,5 @@
 {
- "include": ["src/**/*"],
+ "include": ["src/**/*", "../frontend/src/hooks/FriendService.ts", "../frontend/src/classes/FriendRequest.ts", "../frontend/src/classes/FriendRequestStatus.ts", "../frontend/src/classes/Friendship.ts", "../frontend/src/classes/User.test.ts", "../frontend/src/classes/User.ts"],
     "exclude": ["node_modules", "jest.config.ts"],
     "compilerOptions": {
         /* Visit https://aka.ms/tsconfig.json to read more about this file */
