@@ -91,6 +91,14 @@ export default function Login(): JSX.Element {
         });
         return;
       }
+      if (userName.length < 4) {
+        toast({
+          title: 'Bad username',
+          description: `Username must be at least 4 characters`,
+          status: 'error',
+        });
+        return;  
+      }
       await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       if (auth.currentUser && userName && userName.length > 0) {
         await updateProfile(auth.currentUser, { displayName: userName });
@@ -155,6 +163,7 @@ export default function Login(): JSX.Element {
                     onChange={e => setUserName(e.target.value)}
                     type='username'
                   />
+                  <FormHelperText>Username must be at least 4 characters.</FormHelperText>
                 </FormControl>
               ) : (
                 <></>
