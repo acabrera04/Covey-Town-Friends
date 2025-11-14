@@ -23,6 +23,7 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   updateProfile,
+  deleteUser,
 } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 
@@ -82,6 +83,7 @@ export default function Login(): JSX.Element {
   };
 
   const handleFirebaseSignup = async () => {
+    let user = null;
     try {
       if (userPassword != userConfirmPassword) {
         toast({
@@ -91,7 +93,7 @@ export default function Login(): JSX.Element {
         });
         return;
       }
-      await createUserWithEmailAndPassword(auth, userEmail, userPassword);
+      user = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       if (auth.currentUser && userName && userName.length > 0) {
         await updateProfile(auth.currentUser, { displayName: userName });
       }
@@ -104,9 +106,16 @@ export default function Login(): JSX.Element {
       clearAndClose();
     } catch (err) {
       let errorMessage;
+      // Undos signup if there were any errors
+      if (user) {
+        await deleteUser(user.user);
+      }
       if (err instanceof Error && err.message === 'Firebase: Error (auth/email-already-in-use).') {
-        errorMessage = 'Email is already in use';
-      } else {
+        errorMessage = 'Email is already in use.';
+      } else if (err instanceof Error && err.message === 'Firebase: Display name too long. (auth/invalid-profile-attribute).') {
+        errorMessage = 'Username is too long.';
+      }
+      else {
         errorMessage = err instanceof Error ? err.message : 'Unknown error';
       }
       toast({
