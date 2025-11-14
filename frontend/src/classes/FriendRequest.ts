@@ -2,11 +2,17 @@ import { FriendRequestStatus } from './FriendRequestStatus';
 // FriendRequest class representing a friend request
 export class FriendRequest {
   id: string;
+
   senderId: string;
+
   receiverId: string;
+
   status: FriendRequestStatus;
+
   message?: string;
+
   createdAt: Date;
+
   updatedAt: Date;
 
   constructor(

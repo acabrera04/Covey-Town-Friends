@@ -1,7 +1,9 @@
 // Friendship class representing an accepted friendship
 export class Friendship {
   id: string;
+
   users: string[];
+
   createdAt: Date;
 
   constructor(id: string, userId1: string, userId2: string, createdAt?: Date) {
