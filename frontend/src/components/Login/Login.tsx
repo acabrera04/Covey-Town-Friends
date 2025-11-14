@@ -3,12 +3,10 @@ import {
   Modal,
   ModalOverlay,
   ModalContent,
-  ModalHeader,
   ModalBody,
   ModalCloseButton,
   useDisclosure,
   Button,
-  Box,
   Heading,
   Flex,
   FormControl,
@@ -34,6 +32,7 @@ export default function Login(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
   const [userPassword, setUserPassword] = useState<string>('');
+  const [userConfirmPassword, setUserConfirmPassword] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [isSignupMode, setIsSignupMode] = useState(false);
 
@@ -52,6 +51,7 @@ export default function Login(): JSX.Element {
     setUserEmail('');
     setUserName('');
     setUserPassword('');
+    setUserConfirmPassword('');
     setLoading(false);
     onClose();
   };
@@ -83,6 +83,14 @@ export default function Login(): JSX.Element {
 
   const handleFirebaseSignup = async () => {
     try {
+      if (userPassword != userConfirmPassword) {
+        toast({
+          title: 'Passwords do not match',
+          description: `Ensure that passwords match`,
+          status: 'error',
+        });
+        return;
+      }
       await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       if (auth.currentUser && userName && userName.length > 0) {
         await updateProfile(auth.currentUser, { displayName: userName });
@@ -95,9 +103,15 @@ export default function Login(): JSX.Element {
       });
       clearAndClose();
     } catch (err) {
+      let errorMessage;
+      if (err instanceof Error && err.message === 'Firebase: Error (auth/email-already-in-use).') {
+        errorMessage = 'Email is already in use';
+      } else {
+        errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      }
       toast({
         title: 'Signup failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: errorMessage,
         status: 'error',
       });
     }
@@ -125,73 +139,85 @@ export default function Login(): JSX.Element {
       <Modal isOpen={isOpen} onClose={clearAndClose} size='xl'>
         <ModalOverlay />
         <ModalContent>
-          <ModalHeader>{isSignupMode ? 'Signup' : 'Login'}</ModalHeader>
           <ModalCloseButton />
-          <ModalBody pb={6}>
-            <Box borderWidth='1px' borderRadius='lg'>
-              <Heading p='4' as='h2' size='lg'>
-                {isSignupMode ? 'Create an account' : 'Log in'}
-              </Heading>
-              <Flex p='4' align='center' gap='4' direction='column'>
+          <ModalBody pb={6} margin='10px' padding='5px'>
+            <Heading p='4' as='h2' size='lg'>
+              {isSignupMode ? 'Create an account' : 'Log in'}
+            </Heading>
+            <Flex p='4' align='center' gap='4' direction='column'>
+              {isSignupMode ? (
+                <FormControl isRequired>
+                  <FormLabel>Username</FormLabel>
+                  <Input
+                    name='username'
+                    placeholder='username'
+                    value={userName}
+                    onChange={e => setUserName(e.target.value)}
+                    type='username'
+                  />
+                </FormControl>
+              ) : (
+                <></>
+              )}
+              <FormControl isRequired>
+                <FormLabel>Email</FormLabel>
+                <Input
+                  name='email'
+                  placeholder='you@example.com'
+                  value={userEmail}
+                  onChange={e => setUserEmail(e.target.value)}
+                  type='email'
+                />
+              </FormControl>
+
+              <FormControl isRequired>
+                <FormLabel>Password</FormLabel>
+                <Input
+                  name='password'
+                  placeholder='password'
+                  value={userPassword}
+                  onChange={e => setUserPassword(e.target.value)}
+                  type='password'
+                />
                 {isSignupMode ? (
-                  <FormControl isRequired>
-                    <FormLabel>Username</FormLabel>
-                    <Input
-                      name='username'
-                      placeholder='username'
-                      value={userName}
-                      onChange={e => setUserName(e.target.value)}
-                      type='username'
-                    />
-                  </FormControl>
+                  <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
                 ) : (
                   <></>
                 )}
+              </FormControl>
+              {isSignupMode ? (
                 <FormControl isRequired>
-                  <FormLabel>Email</FormLabel>
-                  <Input
-                    name='email'
-                    placeholder='you@example.com'
-                    value={userEmail}
-                    onChange={e => setUserEmail(e.target.value)}
-                    type='email'
-                  />
-                </FormControl>
-
-                <FormControl isRequired>
-                  <FormLabel>Password</FormLabel>
+                  <FormLabel>Confirm Password</FormLabel>
                   <Input
                     name='password'
                     placeholder='password'
-                    value={userPassword}
-                    onChange={e => setUserPassword(e.target.value)}
+                    value={userConfirmPassword}
+                    onChange={e => setUserConfirmPassword(e.target.value)}
                     type='password'
                   />
-                  <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
+                  <FormHelperText>Passwords must match</FormHelperText>
                 </FormControl>
-                <Flex gap='2' mt='4' align='center'>
-                  <Button
-                    colorScheme='blue'
-                    onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
-                    isDisabled={loading || !userEmail || !userPassword}>
-                    {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
-                  </Button>
-                  <Button
-                    variant='link'
-                    onClick={() => setIsSignupMode(s => !s)}
-                    ml='auto'
-                    size='sm'>
-                    {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
-                  </Button>
-                </Flex>
-                <Heading p='3' as='h3' size='md'>
-                  Or
-                </Heading>
-                <Button onClick={handleFirebaseLogin} variant='outline'>
-                  {isSignupMode ? 'Signup' : 'Login'} with Google
+              ) : (
+                <></>
+              )}
+              <Flex gap='2' mt='4' align='center'>
+                <Button
+                  colorScheme='blue'
+                  onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
+                  isDisabled={loading || !userEmail || !userPassword}>
+                  {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
+                </Button>
+                <Button variant='link' onClick={() => setIsSignupMode(s => !s)} ml='auto' size='sm'>
+                  {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
                 </Button>
               </Flex>
-            </Box>
+              <Heading p='3' as='h3' size='md'>
+                Or
+              </Heading>
+              <Button onClick={handleFirebaseLogin} variant='outline'>
+                {isSignupMode ? 'Signup' : 'Login'} with Google
+              </Button>
+            </Flex>
           </ModalBody>
         </ModalContent>
       </Modal>
