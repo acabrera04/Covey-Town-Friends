@@ -140,7 +140,7 @@ export default function TownSelection(): JSX.Element {
           description: `Username must be at least 4 characters`,
           status: 'error',
         });
-        return;  
+        return;
       }
       if (auth.currentUser && userName && userName.length > 0) {
         await updateProfile(auth.currentUser, { displayName: updateUserName });
@@ -407,10 +407,46 @@ export default function TownSelection(): JSX.Element {
             <Button isLoading variant='outline'>
               Loading...
             </Button>
-          ) : firebaseIdToken ? (
-            <UserView />
           ) : (
-            <GuestView />
+            <Flex justify='space-between' direction='column' align='center'>
+              {firebaseIdToken ? (
+                <>
+                  <Heading as='h2' size='lg' textAlign='center'>
+                    Welcome Back, <br />
+                    {userName}!
+                  </Heading>
+                  <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
+                    Logout
+                  </Button>{' '}
+                </>
+              ) : (
+                <></>
+              )}
+
+              <Box p='4' borderWidth='1px' borderRadius='lg' width='100%' margin='10px'>
+                <Flex justify='space-between' align='center'>
+                  <Heading as='h2' size='lg'>
+                    {firebaseIdToken ? 'Update' : 'Select a'} username
+                  </Heading>
+                </Flex>
+                <FormControl>
+                  <Input
+                    autoFocus
+                    name='name'
+                    placeholder='Your name'
+                    value={updateUserName}
+                    onChange={event => setUpdateUserName(event.target.value)}
+                  />
+                  {firebaseIdToken ? (
+                    <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
+                      Update
+                    </Button>
+                  ) : (
+                    <></>
+                  )}
+                </FormControl>
+              </Box>
+            </Flex>
           )}
           <Box borderWidth='1px' borderRadius='lg'>
             <Heading p='4' as='h2' size='lg'>
