@@ -13,14 +13,15 @@ on: # Controls when the action will run.
 jobs:
   build-and-test: #
     # The type of runner that the job will run on
-    runs-on: ubuntu-20.04
+    runs-on: [self-hosted]
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
       - uses: actions/checkout@v3
       - uses: actions/setup-node@v3
         with:
-          node-version: '16'
+          node-version: '18.18.0'
+
       - name: Build and test backend service
         env: # Pass the Twilio secrets into environmental variables for the backend tests to use
           TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}

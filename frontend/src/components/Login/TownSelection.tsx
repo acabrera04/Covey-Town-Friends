@@ -24,9 +24,14 @@ import { Town } from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
+import { auth, db } from '../../lib/firebase';
+import { GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'firebase/auth';
+import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
+  const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
+  const [isAuthLoading, setIsAuthLoading] = useState<boolean>(true);
   const [newTownName, setNewTownName] = useState<string>('');
   const [newTownIsPublic, setNewTownIsPublic] = useState<boolean>(true);
   const [townIDToJoin, setTownIDToJoin] = useState<string>('');
@@ -38,11 +43,66 @@ export default function TownSelection(): JSX.Element {
 
   const toast = useToast();
 
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async user => {
+      setIsAuthLoading(true);
+      if (user) {
+        try {
+          const idToken = await user.getIdToken();
+
+          // Check if user document exists
+          const userDocRef = doc(db, 'users', user.uid);
+          const userDocSnap = await getDoc(userDocRef);
+
+          if (!userDocSnap.exists()) {
+            // Create new user document
+            await setDoc(userDocRef, {
+              displayName: user.displayName || '',
+              email: user.email || '',
+              photoURL: user.photoURL || '',
+              createdAt: serverTimestamp(),
+              lastLoginAt: serverTimestamp(),
+            });
+          } else {
+            // Update lastLoginAt for existing users
+            await setDoc(
+              userDocRef,
+              {
+                displayName: user.displayName || '',
+                email: user.email || '',
+                photoURL: user.photoURL || '',
+                lastLoginAt: serverTimestamp(),
+              },
+              { merge: true },
+            );
+          }
+
+          /*
+          TODO:
+          Come up with a better solution for a scenario where we're unable to grab username
+          Perhaps this can be handled when implementing other login methods?
+          */
+          setUserName(user.displayName || '');
+          setFirebaseIdToken(idToken);
+        } catch (error) {
+          console.error('Error syncing user data:', error);
+        }
+      } else {
+        setUserName('');
+        setFirebaseIdToken(undefined);
+      }
+      setIsAuthLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
   const updateTownListings = useCallback(() => {
     townsService.listTowns().then(towns => {
       setCurrentPublicTowns(towns.sort((a, b) => b.currentOccupancy - a.currentOccupancy));
     });
   }, [townsService]);
+
   useEffect(() => {
     updateTownListings();
     const timer = setInterval(updateTownListings, 2000);
@@ -50,6 +110,44 @@ export default function TownSelection(): JSX.Element {
       clearInterval(timer);
     };
   }, [updateTownListings]);
+
+  const handleFirebaseLogin = async () => {
+    try {
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+
+      toast({
+        title: 'Login successful',
+        description: `Welcome back!`,
+        status: 'success',
+      });
+    } catch (err) {
+      toast({
+        title: 'Login failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
+
+  const handleFirebaseLogout = async () => {
+    try {
+      await auth.signOut();
+      await setFirebaseIdToken(undefined);
+
+      toast({
+        title: 'Logged out successfully',
+        description: 'Goodbye!',
+        status: 'success',
+      });
+    } catch (err) {
+      toast({
+        title: 'Logout failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
 
   const handleJoin = useCallback(
     async (coveyRoomID: string) => {
@@ -99,6 +197,7 @@ export default function TownSelection(): JSX.Element {
           userName,
           townID: coveyRoomID,
           loginController,
+          idToken: firebaseIdToken ?? 'debug-token',
         });
         await newController.connect();
         const videoToken = newController.providerVideoToken;
@@ -133,7 +232,7 @@ export default function TownSelection(): JSX.Element {
         }
       }
     },
-    [setTownController, userName, toast, videoConnect, loginController],
+    [userName, loginController, firebaseIdToken, videoConnect, setTownController, toast],
   );
 
   const handleCreate = async () => {
@@ -234,31 +333,70 @@ export default function TownSelection(): JSX.Element {
     }
   };
 
+  function GuestView() {
+    // Component displayed to user's not logged in
+    // Allows user to choose a temporary username, or login with google
+    return (
+      <Box p='4' borderWidth='1px' borderRadius='lg'>
+        <Flex justify='space-between' align='center'>
+          <Heading as='h2' size='lg'>
+            Select a username
+          </Heading>
+          <Button onClick={handleFirebaseLogin} variant='outline'>
+            Login with Google
+          </Button>
+        </Flex>
+
+        <FormControl>
+          <FormLabel htmlFor='name'>Select a username</FormLabel>
+          <Input
+            autoFocus
+            name='name'
+            placeholder='Your name'
+            value={userName}
+            onChange={event => setUserName(event.target.value)}
+          />
+        </FormControl>
+      </Box>
+    );
+  }
+
+  function UserView() {
+    // Component displayed to authenticated users
+    // Informs user that they are logged in and provides a logout button
+    return (
+      <Box p='4' borderWidth='0px' borderRadius='lg'>
+        <Flex justify='space-between' direction='column' align='center'>
+          <Heading as='h2' size='lg' textAlign='center'>
+            Welcome Back, <br />
+            {userName}!
+          </Heading>
+          <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
+            Logout
+          </Button>
+        </Flex>
+      </Box>
+    );
+  }
+
   return (
     <>
       <form>
         <Stack>
-          <Box p='4' borderWidth='1px' borderRadius='lg'>
-            <Heading as='h2' size='lg'>
-              Select a username
-            </Heading>
-
-            <FormControl>
-              <FormLabel htmlFor='name'>Name</FormLabel>
-              <Input
-                autoFocus
-                name='name'
-                placeholder='Your name'
-                value={userName}
-                onChange={event => setUserName(event.target.value)}
-              />
-            </FormControl>
-          </Box>
+          {isAuthLoading ? (
+            <Button isLoading variant='outline'>
+              Loading...
+            </Button>
+          ) : firebaseIdToken ? (
+            <UserView />
+          ) : (
+            <GuestView />
+          )}
           <Box borderWidth='1px' borderRadius='lg'>
             <Heading p='4' as='h2' size='lg'>
               Create a New Town
             </Heading>
-            <Flex p='4'>
+            <Flex p='4' align='flex-end' gap='4'>
               <Box flex='1'>
                 <FormControl>
                   <FormLabel htmlFor='townName'>New Town Name</FormLabel>
@@ -302,9 +440,9 @@ export default function TownSelection(): JSX.Element {
             <Heading p='4' as='h2' size='lg'>
               Join an Existing Town
             </Heading>
-            <Box borderWidth='1px' borderRadius='lg'>
-              <Flex p='4'>
-                <FormControl>
+            <Box borderWidth='1px' borderRadius='lg' p='4' width='100%'>
+              <Flex align='flex-end' gap='4'>
+                <FormControl flex='1'>
                   <FormLabel htmlFor='townIDToJoin'>Town ID</FormLabel>
                   <Input
                     name='townIDToJoin'

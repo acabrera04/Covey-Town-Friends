@@ -1,6 +1,7 @@
 import { ITiledMap, ITiledMapObjectLayer } from '@jonbell/tiled-map-type-guard';
 import { nanoid } from 'nanoid';
 import { BroadcastOperator } from 'socket.io';
+import admin from 'firebase-admin';
 import InvalidParametersError from '../lib/InvalidParametersError';
 import IVideoClient from '../lib/IVideoClient';
 import Player from '../lib/Player';
@@ -113,10 +114,31 @@ export default class Town {
    * Adds a player to this Covey Town, provisioning the necessary credentials for the
    * player, and returning them
    *
-   * @param newPlayer The new player to add to the town
+   * @param userName The new player to add to the town
+   * @param socket The socket associated with this player's connection
+   * @param idToken Firebase ID token for this player
    */
-  async addPlayer(userName: string, socket: CoveyTownSocket): Promise<Player> {
+  async addPlayer(userName: string, socket: CoveyTownSocket, idToken?: string): Promise<Player> {
+    // optionally verify Firebase ID token
+    let firebaseUID: string | undefined;
+
+    if (idToken) {
+      try {
+        const decodedToken = await admin.auth().verifyIdToken(idToken);
+        firebaseUID = decodedToken.uid;
+      } catch (err) {
+        logError('Firebase auth failed');
+        throw new Error('Firebase ID token could not be verified');
+      }
+    }
+
     const newPlayer = new Player(userName, socket.to(this._townID));
+
+    // saves the firebase UID to the player object for future reference
+    if (firebaseUID) {
+      newPlayer.firebaseUID = firebaseUID;
+    }
+
     this._players.push(newPlayer);
 
     this._connectedSockets.add(socket);
@@ -228,6 +250,10 @@ export default class Town {
     }
     this._players = this._players.filter(p => p.id !== player.id);
     this._broadcastEmitter.emit('playerDisconnect', player.toPlayerModel());
+
+    if (player.firebaseUID) {
+      player.firebaseUID = undefined;
+    }
   }
 
   /**

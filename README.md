@@ -16,6 +16,12 @@ A backend service (in the `townService` directory) implements the application lo
 
 Running the application locally entails running both the backend service and a frontend.
 
+## Running via Docker
+
+1. Make sure you have Docker installed and the .env files set up as below. 
+2. Run ``docker-compose up --build`` in the root directory. 
+3. Connect to ``localhost:3000``.
+
 ### Setting up the backend
 
 To run the backend, you will need a Twilio account. Twilio provides new accounts with $15 of credit, which is more than enough to get started.

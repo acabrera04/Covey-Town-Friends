@@ -1,0 +1,29 @@
+version: '3.8'
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "3000:80"
+    volumes:
+      - ./frontend:/usr/src/app/frontend
+      - /usr/src/app/frontend/node_modules  # avoid overwriting node_modules
+    env_file:
+      - ./frontend/.env
+    depends_on:
+      - townservice
+
+  townservice:
+    build:
+      context: .
+      dockerfile: Dockerfile.townService
+    env_file:
+      - ./townService/.env
+    volumes:
+      - ./townService:/usr/src/app/townService
+      - /usr/src/app/townService/generated
+      - /usr/src/app/townService/node_modules
+    ports:
+      - "4000:80"
+      - "8081:8081"  
