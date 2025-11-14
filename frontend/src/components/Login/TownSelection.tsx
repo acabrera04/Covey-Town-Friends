@@ -133,9 +133,17 @@ export default function TownSelection(): JSX.Element {
   };
 
   const handleUpdateUsername = async () => {
-    if (auth.currentUser && userName && userName.length > 0) {
-      await updateProfile(auth.currentUser, { displayName: updateUserName });
-      setUserName(updateUserName);
+    try {
+      if (auth.currentUser && userName && userName.length > 0) {
+        await updateProfile(auth.currentUser, { displayName: updateUserName });
+        setUserName(updateUserName);
+      }
+    } catch (err) {
+      toast({
+        title: 'Updating username failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
     }
   };
 
