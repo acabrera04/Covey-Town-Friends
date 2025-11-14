@@ -16,15 +16,15 @@ export class FriendRequest {
   updatedAt: Date;
 
   constructor(
-    id: string,
     senderId: string,
     receiverId: string,
     status: FriendRequestStatus = FriendRequestStatus.PENDING,
     message?: string,
     createdAt?: Date,
     updatedAt?: Date,
+    id?: string,
   ) {
-    this.id = id;
+    this.id = id || '';
     this.senderId = senderId;
     this.receiverId = receiverId;
     this.status = status;
@@ -58,25 +58,25 @@ export class FriendRequest {
 
   toJSON(): Record<string, any> {
     return {
-      id: this.id,
       senderId: this.senderId,
       receiverId: this.receiverId,
       status: this.status,
       message: this.message,
       createdAt: this.createdAt.toISOString(),
       updatedAt: this.updatedAt.toISOString(),
+      id: this.id,
     };
   }
 
   static fromJSON(data: Record<string, any>): FriendRequest {
     return new FriendRequest(
-      data.id,
       data.senderId,
       data.receiverId,
       data.status,
       data.message,
       new Date(data.createdAt),
       new Date(data.updatedAt),
+      data.id,
     );
   }
 }

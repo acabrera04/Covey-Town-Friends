@@ -6,8 +6,8 @@ export class Friendship {
 
   createdAt: Date;
 
-  constructor(id: string, userId1: string, userId2: string, createdAt?: Date) {
-    this.id = id;
+  constructor(userId1: string, userId2: string, createdAt?: Date, id?: string) {
+    this.id = id || '';
     // Store user IDs in consistent order for easier querying
     this.users = [userId1, userId2].sort();
     this.createdAt = createdAt || new Date();
@@ -33,6 +33,6 @@ export class Friendship {
   }
 
   static fromJSON(data: Record<string, any>): Friendship {
-    return new Friendship(data.id, data.userId1, data.userId2, new Date(data.createdAt));
+    return new Friendship(data.userId1, data.userId2, new Date(data.createdAt), data.id);
   }
 }

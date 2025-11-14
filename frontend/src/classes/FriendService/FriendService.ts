@@ -2,6 +2,8 @@ import { FriendRequestStatus } from './FriendRequestStatus';
 import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '../../lib/firebase';
 
 // Service class to manage friend operations
 export class FriendService {
@@ -18,14 +20,7 @@ export class FriendService {
 
     // TODO: Check for existing friendship or pending request
 
-    const requestId = this._generateId();
-    const request = new FriendRequest(
-      requestId,
-      senderId,
-      receiverId,
-      FriendRequestStatus.PENDING,
-      message,
-    );
+    const request = new FriendRequest(senderId, receiverId, FriendRequestStatus.PENDING, message);
 
     // Save to database
     await this._saveFriendRequest(request);
@@ -45,8 +40,7 @@ export class FriendService {
     await this._updateFriendRequest(request);
 
     // Create friendship
-    const friendshipId = this._generateId();
-    const friendship = new Friendship(friendshipId, request.senderId, request.receiverId);
+    const friendship = new Friendship(request.senderId, request.receiverId);
     await this._saveFriendship(friendship);
 
     return friendship;
@@ -54,9 +48,29 @@ export class FriendService {
 
   // Get all friends for a user
   async getFriends(userId: string): Promise<User[]> {
-    const friendships = await this._getFriendshipsForUser(userId);
-    const friendIds = friendships.map(f => f.getOtherUserId(userId)).filter(id => id !== null);
-    return this._getUsersByIds(friendIds as string[]);
+    const friendIdList: string[] = [];
+    try {
+      const friendshipsRef = collection(db, 'friendships');
+
+      // create query where the provided userId is in one of the pairs
+      const q = query(friendshipsRef, where('users', 'array-contains', userId));
+      const querySnapshot = await getDocs(q);
+
+      querySnapshot.forEach(doc => {
+        const data = doc.data();
+        const users: string[] = data.users;
+
+        // get friend userIds from the userId pairs, add to array
+        const frienduserId = users.find(friendId => friendId !== userId);
+        if (frienduserId) {
+          friendIdList.push(frienduserId);
+        }
+      });
+      return await this._getUsersByIds(friendIdList);
+    } catch (error) {
+      console.error('Error fetching friendships:', error);
+      return [];
+    }
   }
 
   // Get pending friend requests for a user
@@ -88,12 +102,41 @@ export class FriendService {
     return [];
   }
 
-  private async _getUsersByIds(ids: string[]): Promise<User[]> {
-    // TODO: Implement database query
-    return [];
-  }
+  private async _getUsersByIds(userIds: string[]): Promise<User[]> {
+    if (!userIds || userIds.length === 0) return [];
 
-  private _generateId(): string {
-    return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    try {
+      const usersCollectionRef = collection(db, 'users');
+      const usersById = new Map<string, User>();
+
+      // Firestore 'in' queries are limited to 10 items, so process ids in chunks of 10
+      for (let startIndex = 0; startIndex < userIds.length; startIndex += 10) {
+        const idBatch = userIds.slice(startIndex, startIndex + 10);
+        const usersQuery = query(usersCollectionRef, where('__name__', 'in', idBatch));
+        const querySnapshot = await getDocs(usersQuery);
+
+        querySnapshot.forEach(userDoc => {
+          const userData = userDoc.data();
+
+          const userRecord = {
+            id: userDoc.id,
+            bio: userData.bio ?? '',
+            createdAt: userData.createdAt ?? null,
+            displayName: userData.displayName ?? '',
+            email: userData.email ?? '',
+            lastLoginAt: userData.lastLoginAt ?? null,
+            photoURL: userData.photoURL ?? '',
+          } as unknown as User;
+
+          usersById.set(userDoc.id, userRecord);
+        });
+      }
+
+      // Return users in the same order as requested, omitting any missing users
+      return userIds.map(id => usersById.get(id)).filter((u): u is User => !!u);
+    } catch (err) {
+      console.error('Error fetching users by ids:', err);
+      return [];
+    }
   }
 }
