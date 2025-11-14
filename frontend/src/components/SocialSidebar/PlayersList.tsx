@@ -3,9 +3,12 @@ import React, { useEffect, useState } from 'react';
 import { usePlayers } from '../../classes/TownController';
 import useTownController from '../../hooks/useTownController';
 import PlayerName from './PlayerName';
-import { getFriendsOfUser } from '../../lib/friends';
+import { FriendService } from '../../classes/FriendService/FriendService';
 import { auth } from '../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
+import User from '../../classes/User';
+
+const friendService = new FriendService();
 /**
  * Lists the current players in the town, along with the current town's name and ID
  *
@@ -16,7 +19,7 @@ export default function PlayersInTownList(): JSX.Element {
   const players = usePlayers();
   const { friendlyName, townID } = useTownController();
 
-  const [friendsList, setFriendsList] = useState<string[]>([]);
+  const [friendsList, setFriendsList] = useState<User[]>([]);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, user => {
@@ -24,15 +27,15 @@ export default function PlayersInTownList(): JSX.Element {
         setFriendsList([]);
         return;
       }
-      console.log(user)
-      getFriendsOfUser(user.uid)
-        .then(list => setFriendsList(list))
+      friendService
+        .getFriends(user.uid)
+        .then(users => setFriendsList(users))
         .catch(err => {
           console.error('Failed to load friends:', err);
           setFriendsList([]);
         });
     });
-    
+
     return () => unsubscribe();
   }, []);
 
@@ -40,9 +43,11 @@ export default function PlayersInTownList(): JSX.Element {
   sorted.sort((p1, p2) =>
     p1.userName.localeCompare(p2.userName, undefined, { numeric: true, sensitivity: 'base' }),
   );
-
-  const friends = sorted.filter(player => friendsList.includes(player.userName));
-  const others = sorted.filter(player => !friendsList.includes(player.userName));
+  const currentUserId = auth.currentUser?.uid;
+  const friendNames: string[] = friendsList.map(friend => friend.displayName);
+  const others = sorted.filter(
+    player => player.id !== currentUserId && !friendNames.includes(player.userName),
+  );
 
   return (
     <Box>
@@ -56,20 +61,23 @@ export default function PlayersInTownList(): JSX.Element {
         Friends in town
       </Heading>
       <OrderedList>
-        {friends.map(player => (
-          <ListItem key={player.id}>
-            <PlayerName player={player} />
-          </ListItem>
+        {friendsList.map(user => (
+          <ListItem key={user.id}>{user.displayName}</ListItem>
         ))}
       </OrderedList>
 
       <Heading as='h3' fontSize='md' mt={4}>
         Other players
       </Heading>
+      {/* 
+      TODO: Prevent user's own name from appearing in this list.
+      Band-aid solution using userName but since we don't enforce unique
+      usernames, we should not be using userNames to determine whether or not to show users
+       */}
       <OrderedList>
-        {others.map(player => (
-          <ListItem key={player.id}>
-            <PlayerName player={player} />
+        {others.map(user => (
+          <ListItem key={user.id}>
+            {user.userName}
             <Button size='sm' ml={4} onClick={() => {}}>
               Add Friend
             </Button>
