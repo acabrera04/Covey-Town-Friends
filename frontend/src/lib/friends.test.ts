@@ -1,5 +1,5 @@
 import { getFriendsOfUser } from './friends';
-import { getDocs, collection, getFirestore, where } from 'firebase/firestore';
+import { getDocs, collection, where } from 'firebase/firestore';
 import { db } from './firebase';
 
 jest.mock('firebase/firestore', () => ({
@@ -34,7 +34,7 @@ describe('getFriendsOfUser', () => {
     ];
 
     (getDocs as jest.Mock).mockResolvedValue({
-      forEach: (cb: (doc: any) => void) => mockDocs.forEach(cb),
+      forEach: (cb: (doc: { data: () => { users: string[] } }) => void) => mockDocs.forEach(cb),
     });
 
     const friends = await getFriendsOfUser(mockUID);
@@ -49,7 +49,7 @@ describe('getFriendsOfUser', () => {
     ];
 
     (getDocs as jest.Mock).mockResolvedValue({
-      forEach: (cb: (doc: any) => void) => mockDocs.forEach(cb),
+      forEach: (cb: (doc: { data: () => { users: string[] } }) => void) => mockDocs.forEach(cb),
     });
 
     const friends = await getFriendsOfUser(mockUID);
