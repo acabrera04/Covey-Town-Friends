@@ -99,7 +99,7 @@ export default function Login(): JSX.Element {
           description: `Username must be at least 4 characters`,
           status: 'error',
         });
-        return;  
+        return;
       }
       user = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       if (auth.currentUser && userName && userName.length > 0) {

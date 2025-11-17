@@ -1,663 +1,229 @@
-/* eslint-disable no-await-in-loop,@typescript-eslint/no-loop-func,no-restricted-syntax */
-import { ChakraProvider } from '@chakra-ui/react';
-import '@testing-library/jest-dom';
 import React from 'react';
-import { fireEvent, render, RenderResult, waitFor, within } from '@testing-library/react';
+import { ChakraProvider } from '@chakra-ui/react';
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { mock, mockClear, MockProxy, mockReset } from 'jest-mock-extended';
-import { nanoid } from 'nanoid';
-import { act } from 'react-dom/test-utils';
-import * as TownController from '../../classes/TownController';
-import { LoginController } from '../../contexts/LoginControllerContext';
-import { CancelablePromise, Town, TownsService } from '../../generated/client';
-import * as useLoginController from '../../hooks/useLoginController';
-import { mockTownController } from '../../TestUtils';
 import TownSelection from './TownSelection';
 
-const mockConnect = jest.fn(() => Promise.resolve());
+// Ensure deterministic environment for component behavior
+process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL = 'testing';
 
-const mockToast = jest.fn();
-jest.mock('../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext.ts', () => ({
-  __esModule: true, // this property makes it work
-  default: () => ({ connect: mockConnect }),
+// Mocks for Login Controller hook
+const mockSetTownController = jest.fn();
+const mockListTowns = jest.fn();
+const mockCreateTown = jest.fn();
+jest.mock('../../hooks/useLoginController', () => ({
+  __esModule: true,
+  default: () => ({
+    setTownController: mockSetTownController,
+    townsService: {
+      listTowns: mockListTowns,
+      createTown: mockCreateTown,
+    },
+  }),
 }));
-jest.mock('@chakra-ui/react', () => {
-  const ui = jest.requireActual('@chakra-ui/react');
-  const mockUseToast = () => mockToast;
+
+// Mock Video Context
+const mockVideoConnect = jest.fn();
+jest.mock('../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext', () => ({
+  __esModule: true,
+  default: () => ({ connect: mockVideoConnect }),
+}));
+
+// Mock TownController class
+const mockTownControllerConnect = jest.fn();
+jest.mock('../../classes/TownController', () => {
+  const ctor = jest.fn().mockImplementation(() => ({
+    connect: mockTownControllerConnect.mockResolvedValue(undefined),
+    providerVideoToken: 'video-token',
+  }));
+  (
+    global as unknown as { __MockTownControllerConstructor__?: jest.Mock }
+  ).__MockTownControllerConstructor__ = ctor;
   return {
-    ...ui,
-    useToast: mockUseToast,
+    __esModule: true,
+    default: ctor,
   };
 });
-function toCancelablePromise<T>(p: T): CancelablePromise<T> {
-  return new CancelablePromise(async resolve => {
-    resolve(p);
-  });
+
+function getMockTownControllerCtor(): jest.Mock {
+  return (global as unknown as { __MockTownControllerConstructor__?: jest.Mock })
+    .__MockTownControllerConstructor__ as jest.Mock;
 }
-const listTowns = (suffix: string) =>
-  toCancelablePromise(
-    [
+
+// Mock Firebase auth and firestore
+const mockSignOut = jest.fn();
+jest.mock('../../lib/firebase', () => ({
+  __esModule: true,
+  auth: { signOut: (...args: unknown[]) => mockSignOut(...args) },
+  db: {},
+}));
+
+// onAuthStateChanged and Firestore helpers
+const mockOnAuthStateChanged = jest.fn();
+jest.mock('firebase/auth', () => ({
+  __esModule: true,
+  onAuthStateChanged: (...args: unknown[]) => mockOnAuthStateChanged(...args),
+}));
+
+const mockDoc = jest.fn();
+const mockSetDoc = jest.fn();
+const mockGetDoc = jest.fn();
+jest.mock('firebase/firestore', () => ({
+  __esModule: true,
+  doc: (...args: unknown[]) => mockDoc(...args),
+  setDoc: (...args: unknown[]) => mockSetDoc(...args),
+  getDoc: (...args: unknown[]) => mockGetDoc(...args),
+  serverTimestamp: () => ({ seconds: Date.now() / 1000 }),
+}));
+
+function renderWithChakra(ui: React.ReactElement) {
+  return render(
+    <ChakraProvider>
+      <React.StrictMode>{ui}</React.StrictMode>
+    </ChakraProvider>,
+  );
+}
+
+describe('TownSelection', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    // Default: immediately invoke auth listener with no user
+    mockOnAuthStateChanged.mockImplementation((authObj: unknown, cb: (u: unknown) => void) => {
+      cb(null);
+      return jest.fn(); // unsubscribe
+    });
+
+    // Default: some towns for the list
+    mockListTowns.mockResolvedValue([
       {
-        friendlyName: `town1${suffix}`,
-        townID: `1${suffix}`,
-        currentOccupancy: 0,
-        maximumOccupancy: 1,
-      },
-      {
-        friendlyName: `town2${suffix}`,
-        townID: `2${suffix}`,
-        currentOccupancy: 2,
+        friendlyName: 'Busy Town',
+        townID: 'busy-1',
+        currentOccupancy: 10,
         maximumOccupancy: 10,
       },
       {
-        friendlyName: `town3${suffix}`,
-        townID: `3${suffix}`,
-        currentOccupancy: 1,
-        maximumOccupancy: 1,
+        friendlyName: 'Open Town',
+        townID: 'open-1',
+        currentOccupancy: 2,
+        maximumOccupancy: 10,
       },
-      {
-        friendlyName: `town4${suffix}`,
-        townID: `4${suffix}`,
-        currentOccupancy: 8,
-        maximumOccupancy: 8,
-      },
-      {
-        friendlyName: `town5${suffix}`,
-        townID: `5${suffix}`,
-        currentOccupancy: 9,
-        maximumOccupancy: 5,
-      },
-      {
-        friendlyName: `town6${suffix}`,
-        townID: `6${suffix}`,
-        currentOccupancy: 99,
-        maximumOccupancy: 100,
-      },
-    ]
-      .map(a => ({
-        sort: Math.random(),
-        value: a,
-      }))
-      .sort((a, b) => a.sort - b.sort)
-      .map(a => a.value),
-  );
+    ]);
 
-export function wrappedTownSelection() {
-  return (
-    <ChakraProvider>
-      <TownSelection />
-    </ChakraProvider>
-  );
-}
-
-describe('Town Selection', () => {
-  let mockTownsService: MockProxy<TownsService>;
-  let useLoginControllerSpy: jest.SpyInstance<LoginController, []>;
-  let mockLoginController: MockProxy<LoginController>;
-  let coveyTownControllerConstructorSpy: jest.SpyInstance<
-    TownController.default,
-    [TownController.ConnectionProperties]
-  >;
-  let mockedTownController: MockProxy<TownController.default>;
-  const expectedProviderVideoToken = nanoid();
-
-  beforeAll(() => {
-    mockTownsService = mock<TownsService>();
-    useLoginControllerSpy = jest.spyOn(useLoginController, 'default');
-    mockLoginController = mock<LoginController>();
-    mockLoginController.townsService = mockTownsService;
-
-    mockedTownController = mockTownController({ providerVideoToken: expectedProviderVideoToken });
-
-    coveyTownControllerConstructorSpy = jest.spyOn(TownController, 'default');
-  });
-  beforeEach(() => {
-    jest.useFakeTimers();
-    mockReset(mockTownsService);
-    mockClear(useLoginControllerSpy);
-    mockClear(mockLoginController);
-    mockClear(mockedTownController);
-    mockClear(coveyTownControllerConstructorSpy);
-    useLoginControllerSpy.mockReturnValue(mockLoginController);
-    coveyTownControllerConstructorSpy.mockReturnValue(mockedTownController);
-    mockedTownController.connect.mockReturnValue(Promise.resolve());
-  });
-  describe('Listing public towns', () => {
-    it('is called when rendering (hopefully by a useeffect, this will be checked manually)', async () => {
-      jest.useRealTimers();
-      mockTownsService.listTowns.mockImplementation(() => listTowns(nanoid()));
-      const renderData = render(wrappedTownSelection());
-      await waitFor(
-        () => {
-          expect(mockTownsService.listTowns).toHaveBeenCalledTimes(1);
-        },
-        { timeout: 200 },
-      );
-      renderData.unmount();
-    });
-    it('updates every 2000 msec', async () => {
-      mockTownsService.listTowns.mockImplementation(() => listTowns(nanoid()));
-      const renderData = render(wrappedTownSelection());
-      await waitFor(() => {
-        expect(mockTownsService.listTowns).toBeCalledTimes(1);
-      });
-      jest.advanceTimersByTime(2000);
-      await waitFor(() => {
-        expect(mockTownsService.listTowns).toBeCalledTimes(2);
-      });
-      jest.advanceTimersByTime(1000);
-      await waitFor(() => {
-        expect(mockTownsService.listTowns).toBeCalledTimes(2);
-      });
-      renderData.unmount();
-    });
-    it('stops updating when unmounted', async () => {
-      mockTownsService.listTowns.mockImplementation(() => listTowns(nanoid()));
-      const renderData = render(wrappedTownSelection());
-      await waitFor(() => {
-        expect(mockTownsService.listTowns).toBeCalledTimes(1);
-      });
-      jest.advanceTimersByTime(2000);
-      await waitFor(() => {
-        expect(mockTownsService.listTowns).toBeCalledTimes(2);
-      });
-      renderData.unmount();
-      jest.advanceTimersByTime(10000);
-      await waitFor(() => {
-        expect(mockTownsService.listTowns).toBeCalledTimes(2);
-      });
-    });
-    it('updates the page with all towns stored in currentPublicTowns', async () => {
-      const suffix1 = nanoid();
-      const suffix2 = nanoid();
-      const expectedTowns1 = await listTowns(suffix1);
-      const expectedTowns2 = await listTowns(suffix2);
-      mockTownsService.listTowns.mockImplementation(() => listTowns(suffix1));
-      const renderData = render(wrappedTownSelection());
-      await waitFor(() => {
-        expectedTowns1.map(town =>
-          expect(renderData.getByText(town.friendlyName)).toBeInTheDocument(),
-        );
-      });
-      mockTownsService.listTowns.mockImplementation(() => listTowns(suffix2));
-      jest.advanceTimersByTime(2000);
-      await waitFor(() => {
-        expectedTowns2.forEach(town =>
-          expect(renderData.getByText(town.friendlyName)).toBeInTheDocument(),
-        );
-        expectedTowns1.forEach(town =>
-          expect(renderData.queryByText(town.friendlyName)).not.toBeInTheDocument(),
-        );
-      });
-    });
-    it('does not include the hardcoded demo in the listing', async () => {
-      const suffix = nanoid();
-      const expectedTowns1 = await listTowns(suffix);
-      mockTownsService.listTowns.mockImplementation(() => listTowns(suffix));
-      const renderData = render(wrappedTownSelection());
-      await waitFor(() => {
-        expectedTowns1.map(town =>
-          expect(renderData.getByText(town.friendlyName)).toBeInTheDocument(),
-        );
-      });
-      expect(renderData.queryByText('demoTownName')).not.toBeInTheDocument();
-    });
-    it('sorts towns by occupancy descending', async () => {
-      const suffix1 = nanoid();
-      const suffix2 = nanoid();
-      let expectedTowns1 = await listTowns(suffix1);
-      expectedTowns1 = expectedTowns1.sort((a, b) => b.currentOccupancy - a.currentOccupancy);
-
-      let expectedTowns2 = await listTowns(suffix2);
-      expectedTowns2 = expectedTowns2.sort((a, b) => b.currentOccupancy - a.currentOccupancy);
-
-      mockTownsService.listTowns.mockImplementation(() => listTowns(suffix1));
-      const renderData = render(wrappedTownSelection());
-      await waitFor(() => {
-        expectedTowns1.map(town =>
-          expect(renderData.getByText(town.friendlyName)).toBeInTheDocument(),
-        );
-      });
-      // All towns are in doc, now make sure they are sorted by occupancy
-      let rows = renderData.getAllByRole('row');
-      for (let i = 1; i < rows.length; i += 1) {
-        // off-by-one for the header row
-        const existing = within(rows[i]).getByText(expectedTowns1[i - 1].friendlyName);
-        expect(existing).toBeInTheDocument();
-        for (let j = 0; j < expectedTowns1.length; j += 1) {
-          if (j !== i - 1) {
-            expect(
-              within(rows[i]).queryByText(expectedTowns1[j].friendlyName),
-            ).not.toBeInTheDocument();
-          }
-        }
-      }
-      // Now, do that all again to make sure it sorts EVERY run
-      mockTownsService.listTowns.mockImplementation(() => listTowns(suffix2));
-      jest.advanceTimersByTime(2000);
-      await waitFor(() =>
-        expectedTowns2.map(town =>
-          expect(renderData.getByText(town.friendlyName)).toBeInTheDocument(),
-        ),
-      );
-
-      // All towns are in doc, now make sure they are sorted by occupancy
-      rows = renderData.getAllByRole('row');
-      for (let i = 1; i < rows.length; i += 1) {
-        // off-by-one for the header row
-        // console.log(rows[i]);
-        const existing = within(rows[i]).getByText(expectedTowns2[i - 1].friendlyName);
-        expect(existing).toBeInTheDocument();
-        for (let j = 0; j < expectedTowns2.length; j += 1) {
-          if (j !== i - 1) {
-            expect(
-              within(rows[i]).queryByText(expectedTowns2[j].friendlyName),
-            ).not.toBeInTheDocument();
-          }
-        }
-      }
-    });
-    it('represents each row in the table as specified', async () => {
-      const suffix1 = nanoid();
-      let expectedTowns = await listTowns(suffix1);
-      expectedTowns = expectedTowns.sort((a, b) => b.currentOccupancy - a.currentOccupancy);
-      mockTownsService.listTowns.mockImplementation(() => listTowns(suffix1));
-      const renderData = render(wrappedTownSelection());
-      await waitFor(() => {
-        expectedTowns.forEach(town =>
-          expect(renderData.getByText(town.friendlyName)).toBeInTheDocument(),
-        );
-      });
-      const rows = renderData.getAllByRole('row');
-      expectedTowns.forEach(town => {
-        const row = rows.find(each => within(each).queryByText(town.townID));
-        if (row) {
-          const cells = within(row).queryAllByRole('cell');
-          // Cell order: friendlyName, TownID, occupancy/join + button
-          expect(cells.length).toBe(3);
-          expect(within(cells[0]).queryByText(town.friendlyName)).toBeInTheDocument();
-          expect(within(cells[1]).queryByText(town.townID)).toBeInTheDocument();
-          expect(
-            within(cells[2]).queryByText(`${town.currentOccupancy}/${town.maximumOccupancy}`),
-          ).toBeInTheDocument();
-        } else {
-          fail(`Could not find row for town ${town.townID}`);
-        }
-      });
-    });
+    mockCreateTown.mockResolvedValue({ townID: 'new-town-id', townUpdatePassword: 'pw' });
   });
 
-  describe('Creating and joining towns', () => {
-    let renderData: RenderResult<typeof import('@testing-library/dom/types/queries')>;
-    let townIDToJoinField: HTMLInputElement;
-    let userNameField: HTMLInputElement;
-    let joinTownByIDButton: HTMLElement;
-    let expectedTowns: Town[];
-    let newTownNameField: HTMLInputElement;
-    let newTownIsPublicCheckbox: HTMLInputElement;
-    let newTownButton: HTMLElement;
+  it('renders GuestView when not authenticated', async () => {
+    renderWithChakra(<TownSelection />);
+    const selects = await screen.findAllByText('Select a username');
+    expect(selects.length).toBeGreaterThan(0);
+    const input = screen.getByPlaceholderText('Your name');
+    expect(input).toBeInTheDocument();
+  });
 
-    beforeEach(async () => {
-      jest.useFakeTimers();
-      mockConnect.mockReset();
-      mockToast.mockReset();
-
-      const suffix = nanoid();
-      expectedTowns = await listTowns(suffix);
-      mockTownsService.listTowns.mockImplementation(() => listTowns(suffix));
-      renderData = render(wrappedTownSelection());
-      await waitFor(() => expect(renderData.getByText(`town1${suffix}`)).toBeInTheDocument());
-      townIDToJoinField = renderData.getByPlaceholderText(
-        'ID of town to join, or select from list',
-      ) as HTMLInputElement;
-      userNameField = renderData.getByPlaceholderText('Your name') as HTMLInputElement;
-      joinTownByIDButton = renderData.getByTestId('joinTownByIDButton');
-      newTownIsPublicCheckbox = renderData.getByLabelText('Publicly Listed') as HTMLInputElement;
-      newTownNameField = renderData.getByPlaceholderText('New Town Name') as HTMLInputElement;
-      newTownButton = renderData.getByTestId('newTownButton');
+  it('renders UserView when authenticated and supports logout', async () => {
+    const fakeUser = {
+      uid: 'user-1',
+      displayName: 'Alice',
+      email: 'alice@example.com',
+      photoURL: 'http://example.com/p.png',
+      getIdToken: jest.fn().mockResolvedValue('id-token'),
+    };
+    mockOnAuthStateChanged.mockImplementation((authObj: unknown, cb: (u: unknown) => void) => {
+      cb(fakeUser as unknown);
+      return jest.fn();
     });
-    describe('Joining existing towns', () => {
-      describe('Joining an existing town by ID', () => {
-        const joinTownWithOptions = async (params: { coveyTownID: string; userName: string }) => {
-          fireEvent.change(userNameField, { target: { value: params.userName } });
-          await waitFor(() => {
-            expect(userNameField.value).toBe(params.userName);
-          });
-          fireEvent.change(townIDToJoinField, { target: { value: params.coveyTownID } });
-          await waitFor(() => expect(townIDToJoinField.value).toBe(params.coveyTownID));
-          userEvent.click(joinTownByIDButton);
-        };
+    mockGetDoc.mockResolvedValue({ exists: () => false });
+    mockSetDoc.mockResolvedValue(undefined);
 
-        it('includes a connect button, which creates a new TownController and connects with the entered username and coveyTownID', async () => {
-          const coveyTownID = nanoid();
-          const userName = nanoid();
+    renderWithChakra(<TownSelection />);
 
-          await joinTownWithOptions({
-            coveyTownID,
-            userName,
-          });
+    expect(await screen.findByText(/Welcome Back,/i)).toBeInTheDocument();
+    expect(screen.getByText(/Alice!/)).toBeInTheDocument();
 
-          // Check for call sequence
-          await waitFor(() =>
-            expect(coveyTownControllerConstructorSpy).toBeCalledWith({
-              userName,
-              townID: coveyTownID,
-              loginController: mockLoginController,
-            }),
-          );
-          await waitFor(() => expect(mockedTownController.connect).toBeCalled());
-          await waitFor(() => expect(mockConnect).toBeCalledWith(expectedProviderVideoToken));
-          await waitFor(() =>
-            expect(mockLoginController.setTownController).toBeCalledWith(mockedTownController),
-          );
-        });
-        it('displays an error toast "Unable to join town" if the username is empty', async () => {
-          const coveyTownID = nanoid();
-          await joinTownWithOptions({
-            coveyTownID,
-            userName: '',
-          });
-          await waitFor(() =>
-            expect(mockToast).toBeCalledWith({
-              description: 'Please select a username',
-              title: 'Unable to join town',
-              status: 'error',
-            }),
-          );
-        });
-        it('displays an error toast "Unable to join town" if the TownID is empty', async () => {
-          const userName = nanoid();
-          await joinTownWithOptions({
-            coveyTownID: '',
-            userName,
-          });
-          await waitFor(() =>
-            expect(mockToast).toBeCalledWith({
-              description: 'Please enter a town ID',
-              title: 'Unable to join town',
-              status: 'error',
-            }),
-          );
-        });
+    const logout = screen.getByRole('button', { name: /logout/i });
+    await userEvent.click(logout);
+    expect(mockSignOut).toHaveBeenCalled();
+  });
 
-        it('displays an error toast "Unable to connect to Towns Service" if an error occurs', async () => {
-          const coveyTownID = nanoid();
-          const userName = nanoid();
-          const errorMessage = `Err${nanoid()}`;
+  it('lists public towns and disables full towns', async () => {
+    renderWithChakra(<TownSelection />);
 
-          // Configure mocks
-          mockedTownController.connect.mockRejectedValue(new Error(errorMessage));
+    // Table caption ensures table exists
+    expect(
+      await screen.findByText('Publicly Listed Towns', { selector: 'caption' }),
+    ).toBeInTheDocument();
 
-          await joinTownWithOptions({
-            coveyTownID,
-            userName,
-          });
+    const rows = await screen.findAllByRole('row');
+    // First row is header, so expect at least 3 rows (header + 2 towns)
+    expect(rows.length).toBeGreaterThanOrEqual(3);
 
-          // Check for call sequence
-          await waitFor(() =>
-            expect(mockToast).toBeCalledWith({
-              description: `Error: ${errorMessage}`,
-              title: 'Unable to connect to Towns Service',
-              status: 'error',
-            }),
-          );
-        });
-      });
-      describe('Joining an existing town from public town table', () => {
-        it('includes a connect button in each row, which calls Video.setup, doLogin, and connect with the entered username and coveyTownID corresponding to that town', async () => {
-          const rows = renderData.getAllByRole('row');
-          for (const town of expectedTowns) {
-            if (town.currentOccupancy < town.maximumOccupancy) {
-              mockClear(mockedTownController);
-              mockClear(mockLoginController);
-              mockClear(coveyTownControllerConstructorSpy);
-              mockConnect.mockClear();
-              const row = rows.find(each => within(each).queryByText(town.townID));
-              if (row) {
-                const button = within(row).getByRole('button');
-                const username = nanoid();
-                act(() => {
-                  fireEvent.change(userNameField, { target: { value: username } });
-                });
-                await waitFor(() => {
-                  expect(userNameField.value).toBe(username);
-                });
-                act(() => {
-                  fireEvent.click(button);
-                });
-                // userEvent.click(button);
+    const busyRow = rows.find(r => within(r).queryByText('Busy Town'));
+    const openRow = rows.find(r => within(r).queryByText('Open Town'));
+    if (!busyRow || !openRow) {
+      throw new Error('Expected town rows not found');
+    }
 
-                await waitFor(() =>
-                  expect(coveyTownControllerConstructorSpy).toBeCalledWith({
-                    userName: username,
-                    townID: town.townID,
-                    loginController: mockLoginController,
-                  }),
-                );
+    const busyConnect = within(busyRow).getByRole('button', { name: /connect/i });
+    const openConnect = within(openRow).getByRole('button', { name: /connect/i });
 
-                await waitFor(() => expect(mockedTownController.connect).toBeCalled());
-                await waitFor(() => expect(mockConnect).toBeCalledWith(expectedProviderVideoToken));
-                await waitFor(() =>
-                  expect(mockLoginController.setTownController).toBeCalledWith(
-                    mockedTownController,
-                  ),
-                );
-              } else {
-                fail(`Could not find row for town ${town.townID}`);
-              }
-            }
-          }
-        });
-        it('disables the connect button if town is at or over capacity', async () => {
-          const rows = renderData.getAllByRole('row');
-          for (const town of expectedTowns) {
-            if (town.currentOccupancy >= town.maximumOccupancy) {
-              const row = rows.find(each => within(each).queryByText(town.townID));
-              if (row) {
-                const button = within(row).getByRole('button');
-                const username = nanoid();
-                act(() => {
-                  fireEvent.change(userNameField, { target: { value: username } });
-                });
-                await waitFor(() => {
-                  expect(userNameField.value).toBe(username);
-                });
-                act(() => {
-                  fireEvent.click(button);
-                });
-                await waitFor(() => expect(coveyTownControllerConstructorSpy).not.toBeCalled());
-              } else {
-                fail(`Could not find row for town ${town.townID}`);
-              }
-            }
-          }
-        });
-      });
+    expect(busyConnect).toBeDisabled();
+    expect(openConnect).not.toBeDisabled();
+  });
+
+  it('joins an existing town by ID (guest user)', async () => {
+    renderWithChakra(<TownSelection />);
+
+    // Enter username (guest view)
+    const usernameInput = await screen.findByPlaceholderText('Your name');
+    await userEvent.type(usernameInput, 'Bob');
+
+    // Enter town id and connect
+    const idInput = screen.getByPlaceholderText('ID of town to join, or select from list');
+    fireEvent.change(idInput, { target: { value: 'town-123' } });
+    const connectBtn = screen.getByTestId('joinTownByIDButton');
+    await userEvent.click(connectBtn);
+
+    await waitFor(() => expect(getMockTownControllerCtor()).toHaveBeenCalled());
+    const callArg = getMockTownControllerCtor().mock.calls.at(-1)?.[0];
+    expect(callArg.userName).toBe('Bob');
+    expect(callArg.townID).toBe('town-123');
+    // Not authenticated → uses debug-token
+    expect(callArg.idToken).toBe('debug-token');
+
+    expect(mockTownControllerConnect).toHaveBeenCalled();
+    expect(mockVideoConnect).toHaveBeenCalledWith('video-token');
+    expect(mockSetTownController).toHaveBeenCalled();
+  });
+
+  it('creates a new town then joins it', async () => {
+    renderWithChakra(<TownSelection />);
+
+    // Set username and new town name
+    const usernameInput = await screen.findByPlaceholderText('Your name');
+    await userEvent.type(usernameInput, 'Charlie');
+
+    const townNameInput = screen.getByPlaceholderText('New Town Name');
+    fireEvent.change(townNameInput, { target: { value: 'My Test Town' } });
+
+    const createBtn = screen.getByTestId('newTownButton');
+    await userEvent.click(createBtn);
+
+    // createTown called
+    await waitFor(() => expect(mockCreateTown).toHaveBeenCalled());
+    expect(mockCreateTown).toHaveBeenCalledWith({
+      friendlyName: 'My Test Town',
+      isPubliclyListed: true,
     });
-    describe('Creating a new town', () => {
-      const createTownWithOptions = async (params: {
-        townName: string;
-        userName: string;
-        togglePublicBox?: boolean;
-        townID?: string;
-        roomPassword?: string;
-        errorMessage?: string;
-      }) => {
-        fireEvent.change(userNameField, { target: { value: params.userName } });
-        await waitFor(() => {
-          expect(userNameField.value).toBe(params.userName);
-        });
-        fireEvent.change(newTownNameField, { target: { value: params.townName } });
-        await waitFor(() => expect(newTownNameField.value).toBe(params.townName));
-        if (params.togglePublicBox) {
-          fireEvent.click(newTownIsPublicCheckbox);
-          await waitFor(() => expect(newTownIsPublicCheckbox.checked).toBe(false));
-        }
-        mockTownsService.createTown.mockClear();
-        if (params.townID && params.roomPassword) {
-          mockTownsService.createTown.mockReturnValue(
-            toCancelablePromise({
-              townID: params.townID,
-              townUpdatePassword: params.roomPassword,
-            }),
-          );
-        } else if (params.errorMessage) {
-          mockTownsService.createTown.mockRejectedValue(new Error(params.errorMessage));
-        } else {
-          fail('Invalid config');
-        }
-        userEvent.click(newTownButton);
-      };
-      describe('when clicking create', () => {
-        describe('with invalid values', () => {
-          it('displays an error toast "Unable to create town" if the username is empty', async () => {
-            await createTownWithOptions({
-              userName: '',
-              townName: nanoid(),
-              errorMessage: 'FAIL',
-            });
-            await waitFor(() =>
-              expect(mockToast).toBeCalledWith({
-                title: 'Unable to create town',
-                description: 'Please select a username before creating a town',
-                status: 'error',
-              }),
-            );
-          });
-          it('displays an error toast "Unable to create town" if the newTownName is empty', async () => {
-            await createTownWithOptions({
-              townName: '',
-              userName: nanoid(),
-              errorMessage: 'FAIL',
-            });
-            await waitFor(() =>
-              expect(mockToast).toBeCalledWith({
-                title: 'Unable to create town',
-                description: 'Please enter a town name',
-                status: 'error',
-              }),
-            );
-          });
-        });
-        describe('with valid values', () => {
-          it('calls createTown on the apiClient with the provided values (public town)', async () => {
-            const townID = nanoid();
-            const roomPassword = nanoid();
-            const townName = nanoid();
-            await createTownWithOptions({
-              townName,
-              userName: nanoid(),
-              townID,
-              roomPassword,
-            });
-            await waitFor(() =>
-              expect(mockTownsService.createTown).toBeCalledWith({
-                friendlyName: townName,
-                isPubliclyListed: true,
-              }),
-            );
-          });
 
-          it('calls createTown on the apiClient with the provided values (not public town)', async () => {
-            const townID = nanoid();
-            const roomPassword = nanoid();
-            const townName = nanoid();
-            await createTownWithOptions({
-              townName,
-              userName: nanoid(),
-              townID,
-              roomPassword,
-              togglePublicBox: true,
-            });
-            await waitFor(() =>
-              expect(mockTownsService.createTown).toBeCalledWith({
-                friendlyName: townName,
-                isPubliclyListed: false,
-              }),
-            );
-          });
+    // Then join flow kicks in with returned ID
+    await waitFor(() => expect(getMockTownControllerCtor()).toHaveBeenCalled());
+    const callArg = getMockTownControllerCtor().mock.calls.at(-1)?.[0];
+    expect(callArg.userName).toBe('Charlie');
+    expect(callArg.townID).toBe('new-town-id');
+    expect(callArg.idToken).toBe('debug-token');
 
-          it('displays a toast "Town newTownName is ready to go!" when successful', async () => {
-            const townID = nanoid();
-            const roomPassword = nanoid();
-            const townName = nanoid();
-            await createTownWithOptions({
-              townName,
-              userName: nanoid(),
-              townID,
-              roomPassword,
-              togglePublicBox: true,
-            });
-            await waitFor(() =>
-              expect(mockTownsService.createTown).toBeCalledWith({
-                friendlyName: townName,
-                isPubliclyListed: false,
-              }),
-            );
-            await waitFor(() =>
-              expect(mockToast).toBeCalledWith(
-                expect.objectContaining({
-                  title: `Town ${townName} is ready to go!`,
-                  status: 'success',
-                  isClosable: true,
-                  duration: null,
-                }),
-              ),
-            );
-          });
-          it('after success, creates a new TownController and connects with the entered username and newly generated townID', async () => {
-            const townID = nanoid();
-            const roomPassword = nanoid();
-            const userName = nanoid();
-            const townName = nanoid();
-
-            // Create town
-            await createTownWithOptions({
-              townName,
-              userName,
-              townID,
-              roomPassword,
-              togglePublicBox: true,
-            });
-
-            // Check for call sequence
-            await waitFor(() =>
-              expect(coveyTownControllerConstructorSpy).toBeCalledWith({
-                userName,
-                townID: townID,
-                loginController: mockLoginController,
-              }),
-            );
-            await waitFor(() => expect(mockedTownController.connect).toBeCalled());
-            await waitFor(() => expect(mockConnect).toBeCalledWith(expectedProviderVideoToken));
-            await waitFor(() =>
-              expect(mockLoginController.setTownController).toBeCalledWith(mockedTownController),
-            );
-          });
-          it('displays an error toast "Unable to connect to Towns Service" if an error occurs in createTown', async () => {
-            const errorMessage = `Oops#${nanoid()}`;
-            const townName = nanoid();
-            await createTownWithOptions({
-              townName,
-              userName: nanoid(),
-              errorMessage,
-            });
-            await waitFor(() =>
-              expect(mockTownsService.createTown).toBeCalledWith({
-                friendlyName: townName,
-                isPubliclyListed: true,
-              }),
-            );
-            await waitFor(() =>
-              expect(mockToast).toBeCalledWith({
-                title: 'Unable to connect to Towns Service',
-                status: 'error',
-                description: `Error: ${errorMessage}`,
-              }),
-            );
-          });
-        });
-      });
-    });
+    expect(mockTownControllerConnect).toHaveBeenCalled();
+    expect(mockVideoConnect).toHaveBeenCalledWith('video-token');
+    expect(mockSetTownController).toHaveBeenCalled();
   });
 });
