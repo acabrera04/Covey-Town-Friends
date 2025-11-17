@@ -120,10 +120,12 @@ export default function Login(): JSX.Element {
       }
       if (err instanceof Error && err.message === 'Firebase: Error (auth/email-already-in-use).') {
         errorMessage = 'Email is already in use.';
-      } else if (err instanceof Error && err.message === 'Firebase: Display name too long. (auth/invalid-profile-attribute).') {
+      } else if (
+        err instanceof Error &&
+        err.message === 'Firebase: Display name too long. (auth/invalid-profile-attribute).'
+      ) {
         errorMessage = 'Username is too long.';
-      }
-      else {
+      } else {
         errorMessage = err instanceof Error ? err.message : 'Unknown error';
       }
       toast({

@@ -140,7 +140,7 @@ export default function TownSelection(): JSX.Element {
           description: `Username must be at least 4 characters`,
           status: 'error',
         });
-        return;  
+        return;
       }
       if (auth.currentUser && userName && userName.length > 0) {
         await updateProfile(auth.currentUser, { displayName: updateUserName });
