@@ -408,6 +408,10 @@ export default function TownSelection(): JSX.Element {
               Loading...
             </Button>
           ) : (
+            /*
+            We have to statically display content using conditonals. 
+            Previously we used two methods to return seperate html content, however it caused an autofocus bug
+            */
             <Flex justify='space-between' direction='column' align='center'>
               {firebaseIdToken ? (
                 <>
@@ -434,8 +438,12 @@ export default function TownSelection(): JSX.Element {
                     autoFocus
                     name='name'
                     placeholder='Your name'
-                    value={updateUserName}
-                    onChange={event => setUpdateUserName(event.target.value)}
+                    value={firebaseIdToken ? updateUserName : userName}
+                    onChange={event =>
+                      firebaseIdToken
+                        ? setUpdateUserName(event.target.value)
+                        : setUserName(event.target.value)
+                    }
                   />
                   {firebaseIdToken ? (
                     <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
