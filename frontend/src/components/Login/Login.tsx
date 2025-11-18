@@ -125,23 +125,21 @@ export default function Login(): JSX.Element {
     }
   };
 
+  const handleSignupClick = () => {
+    setIsSignupMode(true);
+    onOpen();
+  };
+
+  const handleLoginClick = () => {
+    setIsSignupMode(false);
+    onOpen();
+  };
+
   return (
     <>
       <Flex justify='center' align='center' padding='2' margin='2' gap='2'>
-        <Button
-          onClick={() => {
-            setIsSignupMode(true);
-            onOpen();
-          }}>
-          Signup
-        </Button>
-        <Button
-          onClick={() => {
-            setIsSignupMode(false);
-            onOpen();
-          }}>
-          Login
-        </Button>
+        <Button onClick={handleSignupClick}>Signup</Button>
+        <Button onClick={handleLoginClick}>Login</Button>
       </Flex>
 
       <Modal isOpen={isOpen} onClose={clearAndClose} size='xl'>
