@@ -1,4 +1,13 @@
 // User class representing a user in the system
+export interface UserSerialized {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+  lastLoginAt: string;
+  photoURL?: string;
+}
+
 export default class User {
   id: string;
 
@@ -29,18 +38,19 @@ export default class User {
   }
 
   // Convert to plain object for database storage
-  toJSON(): Record<string, any> {
+  toJSON(): UserSerialized {
     return {
       id: this.id,
       email: this.email,
       displayName: this.displayName,
       createdAt: this.createdAt.toISOString(),
       lastLoginAt: this.lastLoginAt.toISOString(),
+      photoURL: this.photoURL || undefined,
     };
   }
 
   // Used to create a User instance from database record
-  static fromJSON(dbData: Record<string, unknown>): User {
+  static fromJSON(dbData: UserSerialized | Record<string, unknown>): User {
     if (!dbData || typeof dbData !== 'object') {
       throw new Error('Invalid user data');
     }

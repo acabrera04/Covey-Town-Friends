@@ -1,3 +1,9 @@
+export interface FriendshipSerialized {
+  id: string;
+  users: string[];
+  createdAt: string;
+}
+
 // Friendship class representing an accepted friendship
 export class Friendship {
   id: string;
@@ -24,7 +30,7 @@ export class Friendship {
     return this.users[0] === userId ? this.users[1] : this.users[0];
   }
 
-  toJSON(): Record<string, unknown> {
+  toJSON(): FriendshipSerialized {
     return {
       id: this.id,
       users: this.users,
@@ -32,7 +38,10 @@ export class Friendship {
     };
   }
 
-  static fromJSON(data: Record<string, any>): Friendship {
-    return new Friendship(data.userId1, data.userId2, new Date(data.createdAt), data.id);
+  static fromJSON(data: FriendshipSerialized): Friendship {
+    if (!Array.isArray(data.users) || data.users.length < 2) {
+      throw new Error('Invalid friendship data: users array must contain two user IDs');
+    }
+    return new Friendship(data.users[0], data.users[1], new Date(data.createdAt), data.id);
   }
 }

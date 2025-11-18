@@ -1,3 +1,5 @@
+// TODO: Implement class methods and remove this linter bypass
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { FriendRequestStatus } from './FriendRequestStatus';
 import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';

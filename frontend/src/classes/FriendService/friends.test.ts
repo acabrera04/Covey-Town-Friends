@@ -1,6 +1,7 @@
 import { FriendService } from './FriendService';
 import { getDocs, collection, where } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
+import User from '../User';
 
 jest.mock('firebase/firestore', () => ({
   getFirestore: jest.fn(),
@@ -21,14 +22,17 @@ describe('friendFuncs.getFriends', () => {
 
   it('returns an empty array when no friendships are found', async () => {
     (getDocs as jest.Mock).mockResolvedValue({ forEach: jest.fn() });
-    // _getUsersByIds will be called with an empty array; mock it to return []
-    (friendFuncs as any)._getUsersByIds = jest.fn().mockResolvedValue([]);
+
+    const extendedFriendFuncs = friendFuncs as unknown as {
+      _getUsersByIds: (ids: string[]) => Promise<User[]>;
+    };
+    extendedFriendFuncs._getUsersByIds = jest.fn().mockResolvedValue([]);
 
     const friends = await friendFuncs.getFriends(mockUID);
     expect(friends).toEqual([]);
     expect(collection).toHaveBeenCalledWith(db, 'friendships');
     expect(where).toHaveBeenCalledWith('users', 'array-contains', mockUID);
-    expect((friendFuncs as any)._getUsersByIds).toHaveBeenCalledWith([]);
+    expect(extendedFriendFuncs._getUsersByIds).toHaveBeenCalledWith([]);
   });
 
   it('returns a list of friend UIDs excluding the current user', async () => {
@@ -40,15 +44,18 @@ describe('friendFuncs.getFriends', () => {
     (getDocs as jest.Mock).mockResolvedValue({
       forEach: (cb: (doc: { data: () => { users: string[] } }) => void) => mockDocs.forEach(cb),
     });
-
-    // Mock _getUsersByIds to return user objects for the given ids
-    (friendFuncs as any)._getUsersByIds = jest
+    const extendedFriendFuncs = friendFuncs as unknown as {
+      _getUsersByIds: (ids: string[]) => Promise<User[]>;
+    };
+    extendedFriendFuncs._getUsersByIds = jest
       .fn()
-      .mockImplementation(async (ids: string[]) => ids.map(id => ({ id } as any)));
+      .mockImplementation(async (ids: string[]) =>
+        ids.map(id => new User(id, '', '', new Date(), new Date(), '')),
+      );
 
     const friends = await friendFuncs.getFriends(mockUID);
-    expect(friends).toEqual([{ id: 'friendA' }, { id: 'friendB' }, { id: 'friendC' }]);
-    expect((friendFuncs as any)._getUsersByIds).toHaveBeenCalledWith([
+    expect(friends.map(f => f.id)).toEqual(['friendA', 'friendB', 'friendC']);
+    expect(extendedFriendFuncs._getUsersByIds).toHaveBeenCalledWith([
       'friendA',
       'friendB',
       'friendC',
@@ -65,13 +72,17 @@ describe('friendFuncs.getFriends', () => {
     (getDocs as jest.Mock).mockResolvedValue({
       forEach: (cb: (doc: { data: () => { users: string[] } }) => void) => mockDocs.forEach(cb),
     });
-    // Mock _getUsersByIds to echo back user objects for given ids
-    (friendFuncs as any)._getUsersByIds = jest
+    const extendedFriendFuncs = friendFuncs as unknown as {
+      _getUsersByIds: (ids: string[]) => Promise<User[]>;
+    };
+    extendedFriendFuncs._getUsersByIds = jest
       .fn()
-      .mockImplementation(async (ids: string[]) => ids.map(id => ({ id } as any)));
+      .mockImplementation(async (ids: string[]) =>
+        ids.map(id => new User(id, '', '', new Date(), new Date(), '')),
+      );
 
     const friends = await friendFuncs.getFriends(mockUID);
-    expect(friends).toEqual([{ id: 'friendA' }, { id: 'friendB' }]);
+    expect(friends.map(f => f.id)).toEqual(['friendA', 'friendB']);
   });
 
   it('handles errors gracefully and returns an empty array', async () => {

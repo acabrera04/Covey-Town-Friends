@@ -1,4 +1,15 @@
 import { FriendRequestStatus } from './FriendRequestStatus';
+
+export interface FriendRequestSerialized {
+  senderId: string;
+  receiverId: string;
+  status: FriendRequestStatus;
+  message?: string;
+  createdAt: string;
+  updatedAt: string;
+  id: string;
+}
+
 // FriendRequest class representing a friend request
 export class FriendRequest {
   id: string;
@@ -56,7 +67,7 @@ export class FriendRequest {
     return this.status === FriendRequestStatus.PENDING;
   }
 
-  toJSON(): Record<string, any> {
+  toJSON(): FriendRequestSerialized {
     return {
       senderId: this.senderId,
       receiverId: this.receiverId,
@@ -68,7 +79,7 @@ export class FriendRequest {
     };
   }
 
-  static fromJSON(data: Record<string, any>): FriendRequest {
+  static fromJSON(data: FriendRequestSerialized): FriendRequest {
     return new FriendRequest(
       data.senderId,
       data.receiverId,
