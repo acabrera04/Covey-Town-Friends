@@ -277,7 +277,10 @@ export default function Login(): JSX.Element {
                       <>
                         <Button
                           variant='link'
-                          onClick={() => setIsPasswordResetMode(true)}
+                          onClick={() => {
+                            clear();
+                            setIsPasswordResetMode(true);
+                          }}
                           size='xs'
                           mt='2'>
                           Forgot password?
