@@ -129,6 +129,7 @@ export default function Login(): JSX.Element {
     <>
       <Flex justify='center' align='center' padding='2' margin='2' gap='2'>
         <Button
+          data-testid='openSignupButton'
           onClick={() => {
             setIsSignupMode(true);
             onOpen();
@@ -136,6 +137,7 @@ export default function Login(): JSX.Element {
           Signup
         </Button>
         <Button
+          data-testid='openLoginButton'
           onClick={() => {
             setIsSignupMode(false);
             onOpen();
@@ -226,7 +228,12 @@ export default function Login(): JSX.Element {
                   }>
                   {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
                 </Button>
-                <Button variant='link' onClick={() => setIsSignupMode(s => !s)} ml='auto' size='sm'>
+                <Button
+                  variant='link'
+                  onClick={() => setIsSignupMode(s => !s)}
+                  data-testid='loginSignupSwitcher'
+                  ml='auto'
+                  size='sm'>
                   {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
                 </Button>
               </Flex>
