@@ -153,6 +153,10 @@ export default function Login(): JSX.Element {
         });
         return;
       }
+      /*
+      Firebase automatically sends the email and handles the password reset
+      The email tempate can be updated at anytime in the firebase console under Authentication/Templates
+      */
       await sendPasswordResetEmail(auth, userEmail);
       clearAndClose();
       toast({
