@@ -23,8 +23,14 @@ describe('townService User', () => {
     expect(typeof j.lastLoginAt).toBe('string');
     expect(j.lastLoginAt).toBe(lastLoginAt.toISOString());
 
-    // This implementation's toJSON does not include photoURL — ensure it's not present
-    expect((j as Record<string, unknown>).photoURL).toBeUndefined();
+    // New implementation includes optional photoURL when provided
+    expect(j.photoURL).toBe('http://photo');
+  });
+
+  it('toJSON omits photoURL when empty', () => {
+    const u = new User('u2', 'b@c.d', 'NoPhoto');
+    const j = u.toJSON();
+    expect(j.photoURL).toBeUndefined();
   });
 
   /**
