@@ -272,7 +272,15 @@ export default function Login(): JSX.Element {
                     {isSignupMode ? (
                       <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
                     ) : (
-                      <></>
+                      <>
+                        <Button
+                          variant='link'
+                          onClick={() => setIsPasswordResetMode(true)}
+                          size='xs'
+                          mt='2'>
+                          Forgot password?
+                        </Button>
+                      </>
                     )}
                   </FormControl>
                   {isSignupMode ? (
@@ -305,15 +313,7 @@ export default function Login(): JSX.Element {
                       {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
                     </Button>
                   </Flex>
-                  {!isSignupMode && (
-                    <Button
-                      variant='link'
-                      onClick={() => setIsPasswordResetMode(true)}
-                      size='sm'
-                      mt='2'>
-                      Forgot password?
-                    </Button>
-                  )}
+
                   <Heading p='3' as='h3' size='md'>
                     Or
                   </Heading>
