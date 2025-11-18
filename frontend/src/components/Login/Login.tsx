@@ -50,13 +50,17 @@ export default function Login(): JSX.Element {
 
   if (isLoggedIn) return <></>;
 
-  const clearAndClose = () => {
+  const clear = () => {
     setUserEmail('');
     setUserName('');
     setUserPassword('');
     setUserConfirmPassword('');
     setLoading(false);
     setIsPasswordResetMode(false);
+  };
+
+  const clearAndClose = () => {
+    clear();
     onClose();
   };
 
@@ -215,14 +219,7 @@ export default function Login(): JSX.Element {
                       isDisabled={loading || !userEmail}>
                       {loading ? <Spinner size='sm' /> : 'Send Reset Email'}
                     </Button>
-                    <Button
-                      variant='link'
-                      onClick={() => {
-                        setIsPasswordResetMode(false);
-                        setUserEmail('');
-                      }}
-                      ml='auto'
-                      size='sm'>
+                    <Button variant='link' onClick={() => clear()} ml='auto' size='sm'>
                       Back to login
                     </Button>
                   </Flex>
@@ -307,7 +304,10 @@ export default function Login(): JSX.Element {
                     </Button>
                     <Button
                       variant='link'
-                      onClick={() => setIsSignupMode(s => !s)}
+                      onClick={() => {
+                        clear();
+                        setIsSignupMode(s => !s);
+                      }}
                       ml='auto'
                       size='sm'>
                       {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
