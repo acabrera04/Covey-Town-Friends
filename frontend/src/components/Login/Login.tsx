@@ -219,7 +219,10 @@ export default function Login(): JSX.Element {
                   colorScheme='blue'
                   onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
                   isDisabled={
-                    loading || !userName || !userEmail || !userPassword || !userConfirmPassword
+                    loading ||
+                    (isSignupMode
+                      ? !userName || !userEmail || !userPassword || !userConfirmPassword
+                      : !userEmail || !userPassword)
                   }>
                   {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
                 </Button>
