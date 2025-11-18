@@ -20,6 +20,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   updateProfile,
@@ -36,6 +37,7 @@ export default function Login(): JSX.Element {
   const [userConfirmPassword, setUserConfirmPassword] = useState<string>('');
   const [loading, setLoading] = useState(false);
   const [isSignupMode, setIsSignupMode] = useState(false);
+  const [isPasswordResetMode, setIsPasswordResetMode] = useState(false);
 
   const toast = useToast();
 
@@ -54,6 +56,7 @@ export default function Login(): JSX.Element {
     setUserPassword('');
     setUserConfirmPassword('');
     setLoading(false);
+    setIsPasswordResetMode(false);
     onClose();
   };
 
@@ -136,6 +139,32 @@ export default function Login(): JSX.Element {
     }
   };
 
+  const handleFirebasePasswordReset = async () => {
+    try {
+      if (!userEmail) {
+        toast({
+          title: 'Password reset failed',
+          description: 'No email provided',
+          status: 'error',
+        });
+        return;
+      }
+      await sendPasswordResetEmail(auth, userEmail);
+      clearAndClose();
+      toast({
+        title: 'Password reset success',
+        description: 'Check your email for a link to reset your password',
+        status: 'success',
+      });
+    } catch (err) {
+      toast({
+        title: 'Password reset failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
+
   return (
     <>
       <Flex justify='center' align='center' padding='2' margin='2' gap='2'>
@@ -160,84 +189,140 @@ export default function Login(): JSX.Element {
         <ModalContent>
           <ModalCloseButton />
           <ModalBody pb={6} margin='10px' padding='5px'>
-            <Heading p='4' as='h2' size='lg'>
-              {isSignupMode ? 'Create an account' : 'Log in'}
-            </Heading>
-            <Flex p='4' align='center' gap='4' direction='column'>
-              {isSignupMode ? (
-                <FormControl isRequired>
-                  <FormLabel>Username</FormLabel>
-                  <Input
-                    name='username'
-                    placeholder='username'
-                    value={userName}
-                    onChange={e => setUserName(e.target.value)}
-                    type='username'
-                  />
-                  <FormHelperText>Username must be at least 4 characters.</FormHelperText>
-                </FormControl>
-              ) : (
-                <></>
-              )}
-              <FormControl isRequired>
-                <FormLabel>Email</FormLabel>
-                <Input
-                  name='email'
-                  placeholder='you@example.com'
-                  value={userEmail}
-                  onChange={e => setUserEmail(e.target.value)}
-                  type='email'
-                />
-              </FormControl>
+            {isPasswordResetMode ? (
+              <>
+                <Heading p='4' as='h2' size='lg'>
+                  Reset Password
+                </Heading>
+                <Flex p='4' align='center' gap='4' direction='column'>
+                  <FormControl isRequired>
+                    <FormLabel>Email</FormLabel>
+                    <Input
+                      name='email'
+                      placeholder='you@example.com'
+                      value={userEmail}
+                      onChange={e => setUserEmail(e.target.value)}
+                      type='email'
+                    />
+                    <FormHelperText>
+                      Enter your email to receive a password reset link
+                    </FormHelperText>
+                  </FormControl>
+                  <Flex gap='2' mt='4' align='center' width='100%'>
+                    <Button
+                      colorScheme='blue'
+                      onClick={handleFirebasePasswordReset}
+                      isDisabled={loading || !userEmail}>
+                      {loading ? <Spinner size='sm' /> : 'Send Reset Email'}
+                    </Button>
+                    <Button
+                      variant='link'
+                      onClick={() => {
+                        setIsPasswordResetMode(false);
+                        setUserEmail('');
+                      }}
+                      ml='auto'
+                      size='sm'>
+                      Back to login
+                    </Button>
+                  </Flex>
+                </Flex>
+              </>
+            ) : (
+              <>
+                <Heading p='4' as='h2' size='lg'>
+                  {isSignupMode ? 'Create an account' : 'Log in'}
+                </Heading>
+                <Flex p='4' align='center' gap='4' direction='column'>
+                  {isSignupMode ? (
+                    <FormControl isRequired>
+                      <FormLabel>Username</FormLabel>
+                      <Input
+                        name='username'
+                        placeholder='username'
+                        value={userName}
+                        onChange={e => setUserName(e.target.value)}
+                        type='username'
+                      />
+                      <FormHelperText>Username must be at least 4 characters.</FormHelperText>
+                    </FormControl>
+                  ) : (
+                    <></>
+                  )}
+                  <FormControl isRequired>
+                    <FormLabel>Email</FormLabel>
+                    <Input
+                      name='email'
+                      placeholder='you@example.com'
+                      value={userEmail}
+                      onChange={e => setUserEmail(e.target.value)}
+                      type='email'
+                    />
+                  </FormControl>
 
-              <FormControl isRequired>
-                <FormLabel>Password</FormLabel>
-                <Input
-                  name='password'
-                  placeholder='password'
-                  value={userPassword}
-                  onChange={e => setUserPassword(e.target.value)}
-                  type='password'
-                />
-                {isSignupMode ? (
-                  <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
-                ) : (
-                  <></>
-                )}
-              </FormControl>
-              {isSignupMode ? (
-                <FormControl isRequired>
-                  <FormLabel>Confirm Password</FormLabel>
-                  <Input
-                    name='password'
-                    placeholder='password'
-                    value={userConfirmPassword}
-                    onChange={e => setUserConfirmPassword(e.target.value)}
-                    type='password'
-                  />
-                  <FormHelperText>Passwords must match</FormHelperText>
-                </FormControl>
-              ) : (
-                <></>
-              )}
-              <Flex gap='2' mt='4' align='center'>
-                <Button
-                  colorScheme='blue'
-                  onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
-                  isDisabled={loading || !userEmail || !userPassword}>
-                  {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
-                </Button>
-                <Button variant='link' onClick={() => setIsSignupMode(s => !s)} ml='auto' size='sm'>
-                  {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
-                </Button>
-              </Flex>
-              <Heading p='3' as='h3' size='md'>
-                Or
-              </Heading>
-              <Button onClick={handleFirebaseLogin} variant='outline'>
-                {isSignupMode ? 'Signup' : 'Login'} with Google
-              </Button>
-            </Flex>
+                  <FormControl isRequired>
+                    <FormLabel>Password</FormLabel>
+                    <Input
+                      name='password'
+                      placeholder='password'
+                      value={userPassword}
+                      onChange={e => setUserPassword(e.target.value)}
+                      type='password'
+                    />
+                    {isSignupMode ? (
+                      <FormHelperText>Minimum 6 characters for signup.</FormHelperText>
+                    ) : (
+                      <></>
+                    )}
+                  </FormControl>
+                  {isSignupMode ? (
+                    <FormControl isRequired>
+                      <FormLabel>Confirm Password</FormLabel>
+                      <Input
+                        name='password'
+                        placeholder='password'
+                        value={userConfirmPassword}
+                        onChange={e => setUserConfirmPassword(e.target.value)}
+                        type='password'
+                      />
+                      <FormHelperText>Passwords must match</FormHelperText>
+                    </FormControl>
+                  ) : (
+                    <></>
+                  )}
+                  <Flex gap='2' mt='4' align='center' width='100%'>
+                    <Button
+                      colorScheme='blue'
+                      onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
+                      isDisabled={loading || !userEmail || !userPassword}>
+                      {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
+                    </Button>
+                    <Button
+                      variant='link'
+                      onClick={() => setIsSignupMode(s => !s)}
+                      ml='auto'
+                      size='sm'>
+                      {isSignupMode ? 'Have an account? Log in' : "Don't have an account? Sign up"}
+                    </Button>
+                  </Flex>
+                  {!isSignupMode && (
+                    <Button
+                      variant='link'
+                      onClick={() => setIsPasswordResetMode(true)}
+                      size='sm'
+                      mt='2'>
+                      Forgot password?
+                    </Button>
+                  )}
+                  <Heading p='3' as='h3' size='md'>
+                    Or
+                  </Heading>
+                  <Button onClick={handleFirebaseLogin} variant='outline'>
+                    {isSignupMode ? 'Signup' : 'Login'} with Google
+                  </Button>
+                </Flex>
+              </>
+            )}
           </ModalBody>
         </ModalContent>
       </Modal>
