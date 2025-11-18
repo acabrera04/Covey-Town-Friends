@@ -84,7 +84,7 @@ export default function TownSelection(): JSX.Element {
           Perhaps this can be handled when implementing other login methods?
           */
           setUserName(user.displayName || '');
-          setUpdateUserName(userName);
+          setUpdateUserName(user.displayName || '');
           setFirebaseIdToken(idToken);
         } catch (error) {
           console.error('Error syncing user data:', error);
