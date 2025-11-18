@@ -339,66 +339,6 @@ export default function TownSelection(): JSX.Element {
     }
   };
 
-  function GuestView() {
-    // Component displayed to user's not logged in
-    // Allows user to choose a temporary username, or login with google
-    return (
-      <Box p='4' borderWidth='1px' borderRadius='lg'>
-        <Flex justify='space-between' align='center'>
-          <Heading as='h2' size='lg'>
-            Select a username
-          </Heading>
-        </Flex>
-
-        <FormControl>
-          <FormLabel htmlFor='name'>Select a username</FormLabel>
-          <Input
-            autoFocus
-            name='name'
-            placeholder='Your name'
-            value={userName}
-            onChange={event => setUserName(event.target.value)}
-          />
-        </FormControl>
-      </Box>
-    );
-  }
-
-  function UserView() {
-    // Component displayed to authenticated users
-    // Informs user that they are logged in and provides a logout button
-    return (
-      <Flex justify='space-between' direction='column' align='center'>
-        <Heading as='h2' size='lg' textAlign='center'>
-          Welcome Back, <br />
-          {userName}!
-        </Heading>
-        <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
-          Logout
-        </Button>
-        <Box p='4' borderWidth='1px' borderRadius='lg' width='100%' margin='10px'>
-          <Flex justify='space-between' align='center'>
-            <Heading as='h2' size='lg'>
-              Update username
-            </Heading>
-          </Flex>
-          <FormControl>
-            <Input
-              autoFocus
-              name='name'
-              placeholder='Your name'
-              value={updateUserName}
-              onChange={event => setUpdateUserName(event.target.value)}
-            />
-            <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
-              Update
-            </Button>
-          </FormControl>
-        </Box>
-      </Flex>
-    );
-  }
-
   return (
     <>
       <form>
@@ -407,10 +347,55 @@ export default function TownSelection(): JSX.Element {
             <Button isLoading variant='outline'>
               Loading...
             </Button>
-          ) : firebaseIdToken ? (
-            <UserView />
           ) : (
-            <GuestView />
+            /*
+            We have to statically display content using conditonals. 
+            Previously we used two methods to return seperate html content, however it caused an autofocus bug
+            We selectively display content whether a user is logged in or not using firebaseIdToken
+            */
+            <Flex justify='space-between' direction='column' align='center'>
+              {firebaseIdToken ? (
+                <>
+                  <Heading as='h2' size='lg' textAlign='center'>
+                    Welcome Back, <br />
+                    {userName}!
+                  </Heading>
+                  <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
+                    Logout
+                  </Button>{' '}
+                </>
+              ) : (
+                <></>
+              )}
+
+              <Box p='4' borderWidth='1px' borderRadius='lg' width='100%' margin='10px'>
+                <Flex justify='space-between' align='center'>
+                  <Heading as='h2' size='lg'>
+                    {firebaseIdToken ? 'Update' : 'Select a'} username
+                  </Heading>
+                </Flex>
+                <FormControl>
+                  <Input
+                    autoFocus
+                    name='name'
+                    placeholder='Your name'
+                    value={firebaseIdToken ? updateUserName : userName}
+                    onChange={event =>
+                      firebaseIdToken
+                        ? setUpdateUserName(event.target.value)
+                        : setUserName(event.target.value)
+                    }
+                  />
+                  {firebaseIdToken ? (
+                    <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
+                      Update
+                    </Button>
+                  ) : (
+                    <></>
+                  )}
+                </FormControl>
+              </Box>
+            </Flex>
           )}
           <Box borderWidth='1px' borderRadius='lg'>
             <Heading p='4' as='h2' size='lg'>
