@@ -157,6 +157,7 @@ export default function Login(): JSX.Element {
                 <FormControl isRequired>
                   <FormLabel>Username</FormLabel>
                   <Input
+                    data-testid='usernameInput'
                     name='username'
                     placeholder='username'
                     value={userName}
@@ -171,6 +172,7 @@ export default function Login(): JSX.Element {
               <FormControl isRequired>
                 <FormLabel>Email</FormLabel>
                 <Input
+                  data-testid='emailInput'
                   name='email'
                   placeholder='you@example.com'
                   value={userEmail}
@@ -182,6 +184,7 @@ export default function Login(): JSX.Element {
               <FormControl isRequired>
                 <FormLabel>Password</FormLabel>
                 <Input
+                  data-testid='passwordInput'
                   name='password'
                   placeholder='password'
                   value={userPassword}
@@ -198,6 +201,7 @@ export default function Login(): JSX.Element {
                 <FormControl isRequired>
                   <FormLabel>Confirm Password</FormLabel>
                   <Input
+                    data-testid='confirmInput'
                     name='password'
                     placeholder='password'
                     value={userConfirmPassword}
