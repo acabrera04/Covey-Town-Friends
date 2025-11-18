@@ -161,7 +161,8 @@ export default function Login(): JSX.Element {
       clearAndClose();
       toast({
         title: 'Password reset success',
-        description: 'Check your email for a link to reset your password',
+        description:
+          'If an account with that email exists, then check that email for a link to reset your password',
         status: 'success',
       });
     } catch (err) {
