@@ -243,6 +243,7 @@ export default function Login(): JSX.Element {
                       <FormLabel>Username</FormLabel>
                       <Input
                         name='username'
+                        data-testid='usernameInput'
                         placeholder='username'
                         value={userName}
                         onChange={e => setUserName(e.target.value)}
@@ -257,6 +258,7 @@ export default function Login(): JSX.Element {
                     <FormLabel>Email</FormLabel>
                     <Input
                       name='email'
+                      data-testid='emailInput'
                       placeholder='you@example.com'
                       value={userEmail}
                       onChange={e => setUserEmail(e.target.value)}
@@ -268,6 +270,7 @@ export default function Login(): JSX.Element {
                     <FormLabel>Password</FormLabel>
                     <Input
                       name='password'
+                      data-testid='passwordInput'
                       placeholder='password'
                       value={userPassword}
                       onChange={e => setUserPassword(e.target.value)}
@@ -295,6 +298,7 @@ export default function Login(): JSX.Element {
                       <FormLabel>Confirm Password</FormLabel>
                       <Input
                         name='password'
+                        data-testid='confirmInput'
                         placeholder='password'
                         value={userConfirmPassword}
                         onChange={e => setUserConfirmPassword(e.target.value)}
@@ -307,13 +311,20 @@ export default function Login(): JSX.Element {
                   )}
                   <Flex gap='2' mt='4' align='center' width='100%'>
                     <Button
+                      data-testid='loginButton'
                       colorScheme='blue'
                       onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
-                      isDisabled={loading || !userEmail || !userPassword}>
+                      isDisabled={
+                        loading ||
+                        (isSignupMode
+                          ? !userName || !userEmail || !userPassword || !userConfirmPassword
+                          : !userEmail || !userPassword)
+                      }>
                       {loading ? <Spinner size='sm' /> : isSignupMode ? 'Sign up' : 'Log in'}
                     </Button>
                     <Button
                       variant='link'
+                      data-testid='loginSignupSwitcher'
                       onClick={() => {
                         clear();
                         setIsSignupMode(s => !s);
