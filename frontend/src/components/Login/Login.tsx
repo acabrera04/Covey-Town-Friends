@@ -210,6 +210,7 @@ export default function Login(): JSX.Element {
                     <FormLabel>Email</FormLabel>
                     <Input
                       name='email'
+                      data-testid='passwordResetEmailInput'
                       placeholder='you@example.com'
                       value={userEmail}
                       onChange={e => setUserEmail(e.target.value)}
@@ -222,11 +223,17 @@ export default function Login(): JSX.Element {
                   <Flex gap='2' mt='4' align='center' width='100%'>
                     <Button
                       colorScheme='blue'
+                      data-testid='passwordResetButton'
                       onClick={handleFirebasePasswordReset}
                       isDisabled={loading || !userEmail}>
                       {loading ? <Spinner size='sm' /> : 'Send Reset Email'}
                     </Button>
-                    <Button variant='link' onClick={() => clear()} ml='auto' size='sm'>
+                    <Button
+                      variant='link'
+                      data-testid='backToLoginSwitcher'
+                      onClick={() => clear()}
+                      ml='auto'
+                      size='sm'>
                       Back to login
                     </Button>
                   </Flex>
@@ -282,6 +289,7 @@ export default function Login(): JSX.Element {
                       <>
                         <Button
                           variant='link'
+                          data-testid='forgotPasswordSwitcher'
                           onClick={() => {
                             clear();
                             setIsPasswordResetMode(true);

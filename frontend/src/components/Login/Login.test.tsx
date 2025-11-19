@@ -4,6 +4,7 @@ import '@testing-library/jest-dom';
 import { ChakraProvider, UseDisclosureReturn } from '@chakra-ui/react';
 import { mock } from 'jest-mock-extended';
 import Login from './Login';
+import { clear } from 'console';
 
 const mockToast = jest.fn();
 const mockUseDisclosure = mock<UseDisclosureReturn>();
@@ -24,6 +25,7 @@ const mockSignInWithPopup = jest.fn();
 const mockSignInWithEmailAndPassword = jest.fn();
 const mockCreateUserWithEmailAndPassword = jest.fn();
 const mockUpdateProfile = jest.fn();
+const mockSendPasswordResetEmail = jest.fn();
 
 jest.mock('firebase/auth', () => {
   return {
@@ -32,6 +34,8 @@ jest.mock('firebase/auth', () => {
     signInWithEmailAndPassword: (...args: any[]) => mockSignInWithEmailAndPassword(...args),
     createUserWithEmailAndPassword: (...args: any[]) => mockCreateUserWithEmailAndPassword(...args),
     updateProfile: (...args: any[]) => mockUpdateProfile(...args),
+    sendPasswordResetEmail: (...args: any[]) => mockSendPasswordResetEmail(...args),
+
     onAuthStateChanged: jest.fn((_auth, callback) => {
       callback(null);
       return jest.fn();
@@ -300,8 +304,66 @@ describe('Login component', () => {
   });
 });
 
-describe('Login modal switching', () => {
+describe('Reset Password component', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
+    renderLogin();
+    fireEvent.click(screen.getByTestId('openLoginButton'));
+    fireEvent.click(screen.getByTestId('forgotPasswordSwitcher'));
+  });
+
+  describe('input validations', () => {
+    it('disables reset button when no email is entered', () => {
+      const resetButton = screen.getByTestId('passwordResetButton');
+      expect(resetButton).toBeDisabled();
+    });
+  });
+
+  describe('handleFirebasePasswordReset', () => {
+    it('calls sendPasswordResetEmail and shows success toast when email is provided', async () => {
+      const emailInput = screen.getByTestId('passwordResetEmailInput');
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+
+      mockSendPasswordResetEmail.mockResolvedValue({});
+
+      fireEvent.click(screen.getByTestId('passwordResetButton'));
+
+      await waitFor(() =>
+        expect(mockSendPasswordResetEmail).toBeCalledWith(expect.any(Object), 'test@example.com'),
+      );
+
+      await waitFor(() =>
+        expect(mockToast).toBeCalledWith({
+          title: 'Password reset success',
+          description:
+            'If an account with that email exists, then check that email for a link to reset your password',
+          status: 'success',
+        }),
+      );
+    });
+
+    it('shows error toast when sendPasswordResetEmail fails', async () => {
+      const emailInput = screen.getByTestId('passwordResetEmailInput');
+      fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
+
+      mockSendPasswordResetEmail.mockRejectedValue(new Error('Network error'));
+
+      fireEvent.click(screen.getByTestId('passwordResetButton'));
+
+      await waitFor(() =>
+        expect(mockToast).toBeCalledWith({
+          title: 'Password reset failed',
+          description: 'Network error',
+          status: 'error',
+        }),
+      );
+    });
+  });
+});
+
+describe('Modal switching', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
     renderLogin();
   });
 
@@ -331,5 +393,31 @@ describe('Login modal switching', () => {
 
     expect(screen.getByTestId('emailInput')).toBeInTheDocument();
     expect(screen.getByTestId('passwordInput')).toBeInTheDocument();
+  });
+
+  it('switches to password reset mode via link button', () => {
+    fireEvent.click(screen.getByTestId('openLoginButton'));
+
+    expect(screen.getByRole('heading', { name: /log in/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('forgotPasswordSwitcher'));
+
+    expect(screen.getByRole('heading', { name: /reset password/i })).toBeInTheDocument();
+
+    expect(screen.getByTestId('passwordResetEmailInput')).toBeInTheDocument();
+  });
+
+  it('switches back to login mode via link button', () => {
+    fireEvent.click(screen.getByTestId('openLoginButton'));
+
+    expect(screen.getByRole('heading', { name: /log in/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('forgotPasswordSwitcher'));
+
+    expect(screen.getByRole('heading', { name: /reset password/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('backToLoginSwitcher'));
+
+    expect(screen.getByRole('heading', { name: /log in/i })).toBeInTheDocument();
   });
 });
