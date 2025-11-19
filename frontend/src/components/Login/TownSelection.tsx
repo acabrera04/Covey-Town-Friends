@@ -25,7 +25,7 @@ import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
 import { auth, db } from '../../lib/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, updateProfile } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function TownSelection(): JSX.Element {
@@ -37,6 +37,7 @@ export default function TownSelection(): JSX.Element {
   const [townIDToJoin, setTownIDToJoin] = useState<string>('');
   const [currentPublicTowns, setCurrentPublicTowns] = useState<Town[]>();
   const [isJoining, setIsJoining] = useState<boolean>(false);
+  const [updateUserName, setUpdateUserName] = useState<string>('');
   const loginController = useLoginController();
   const { setTownController, townsService } = loginController;
   const { connect: videoConnect } = useVideoContext();
@@ -83,6 +84,7 @@ export default function TownSelection(): JSX.Element {
           Perhaps this can be handled when implementing other login methods?
           */
           setUserName(user.displayName || '');
+          setUpdateUserName(user.displayName || '');
           setFirebaseIdToken(idToken);
         } catch (error) {
           console.error('Error syncing user data:', error);
@@ -124,6 +126,29 @@ export default function TownSelection(): JSX.Element {
     } catch (err) {
       toast({
         title: 'Logout failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
+
+  const handleUpdateUsername = async () => {
+    try {
+      if (userName.length < 4) {
+        toast({
+          title: 'Bad username',
+          description: `Username must be at least 4 characters`,
+          status: 'error',
+        });
+        return;
+      }
+      if (auth.currentUser && userName && userName.length > 0) {
+        await updateProfile(auth.currentUser, { displayName: updateUserName });
+        setUserName(updateUserName);
+      }
+    } catch (err) {
+      toast({
+        title: 'Updating username failed',
         description: err instanceof Error ? err.message : 'Unknown error',
         status: 'error',
       });
@@ -314,49 +339,6 @@ export default function TownSelection(): JSX.Element {
     }
   };
 
-  function GuestView() {
-    // Component displayed to user's not logged in
-    // Allows user to choose a temporary username, or login with google
-    return (
-      <Box p='4' borderWidth='1px' borderRadius='lg'>
-        <Flex justify='space-between' align='center'>
-          <Heading as='h2' size='lg'>
-            Select a username
-          </Heading>
-        </Flex>
-
-        <FormControl>
-          <FormLabel htmlFor='name'>Select a username</FormLabel>
-          <Input
-            autoFocus
-            name='name'
-            placeholder='Your name'
-            value={userName}
-            onChange={event => setUserName(event.target.value)}
-          />
-        </FormControl>
-      </Box>
-    );
-  }
-
-  function UserView() {
-    // Component displayed to authenticated users
-    // Informs user that they are logged in and provides a logout button
-    return (
-      <Box p='4' borderWidth='0px' borderRadius='lg'>
-        <Flex justify='space-between' direction='column' align='center'>
-          <Heading as='h2' size='lg' textAlign='center'>
-            Welcome Back, <br />
-            {userName}!
-          </Heading>
-          <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
-            Logout
-          </Button>
-        </Flex>
-      </Box>
-    );
-  }
-
   return (
     <>
       <form>
@@ -365,10 +347,55 @@ export default function TownSelection(): JSX.Element {
             <Button isLoading variant='outline'>
               Loading...
             </Button>
-          ) : firebaseIdToken ? (
-            <UserView />
           ) : (
-            <GuestView />
+            /*
+            We have to statically display content using conditonals. 
+            Previously we used two methods to return seperate html content, however it caused an autofocus bug
+            We selectively display content whether a user is logged in or not using firebaseIdToken
+            */
+            <Flex justify='space-between' direction='column' align='center'>
+              {firebaseIdToken ? (
+                <>
+                  <Heading as='h2' size='lg' textAlign='center'>
+                    Welcome Back, <br />
+                    {userName}!
+                  </Heading>
+                  <Button onClick={handleFirebaseLogout} variant='outline' margin='2px'>
+                    Logout
+                  </Button>{' '}
+                </>
+              ) : (
+                <></>
+              )}
+
+              <Box p='4' borderWidth='1px' borderRadius='lg' width='100%' margin='10px'>
+                <Flex justify='space-between' align='center'>
+                  <Heading as='h2' size='lg'>
+                    {firebaseIdToken ? 'Update' : 'Select a'} username
+                  </Heading>
+                </Flex>
+                <FormControl>
+                  <Input
+                    autoFocus
+                    name='name'
+                    placeholder='Your name'
+                    value={firebaseIdToken ? updateUserName : userName}
+                    onChange={event =>
+                      firebaseIdToken
+                        ? setUpdateUserName(event.target.value)
+                        : setUserName(event.target.value)
+                    }
+                  />
+                  {firebaseIdToken ? (
+                    <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
+                      Update
+                    </Button>
+                  ) : (
+                    <></>
+                  )}
+                </FormControl>
+              </Box>
+            </Flex>
           )}
           <Box borderWidth='1px' borderRadius='lg'>
             <Heading p='4' as='h2' size='lg'>
