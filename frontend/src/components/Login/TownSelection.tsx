@@ -134,7 +134,7 @@ export default function TownSelection(): JSX.Element {
 
   const handleUpdateUsername = async () => {
     try {
-      if (userName.length < 4) {
+      if (updateUserName.length < 4) {
         toast({
           title: 'Bad username',
           description: `Username must be at least 4 characters`,
@@ -142,10 +142,10 @@ export default function TownSelection(): JSX.Element {
         });
         return;
       }
-      if (auth.currentUser && userName && userName.length > 0) {
+      if (auth.currentUser) {
         await updateProfile(auth.currentUser, { displayName: updateUserName });
-        setUserName(updateUserName);
       }
+      setUserName(updateUserName);
     } catch (err) {
       toast({
         title: 'Updating username failed',
