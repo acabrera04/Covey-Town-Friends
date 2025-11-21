@@ -1,9 +1,8 @@
-import { FriendRequestStatus } from './FriendRequestStatus';
+import { FriendService } from './FriendService';
 
 export interface FriendRequestSerialized {
   senderId: string;
   receiverId: string;
-  status: FriendRequestStatus;
   createdAt: string;
   id: string;
 }
@@ -16,61 +15,42 @@ export class FriendRequest {
 
   receiverId: string;
 
-  status: FriendRequestStatus;
-
   createdAt: Date;
 
-  constructor(
-    senderId: string,
-    receiverId: string,
-    status: FriendRequestStatus = FriendRequestStatus.PENDING,
-    createdAt?: Date,
-    id?: string,
-  ) {
+  constructor(senderId: string, receiverId: string, createdAt?: Date, id?: string) {
     this.id = id || '';
     this.senderId = senderId;
     this.receiverId = receiverId;
-    this.status = status;
     this.createdAt = createdAt || new Date();
   }
 
+  friendService = new FriendService();
+
   // Accept the friend request
   accept(): void {
-    this.status = FriendRequestStatus.ACCEPTED;
+    this.friendService.acceptFriendRequest(this.id);
   }
 
   // Reject the friend request
   reject(): void {
-    this.status = FriendRequestStatus.REJECTED;
+    this.friendService.rejectFriendRequest(this.id);
   }
 
   // Cancel the friend request (by sender)
   cancel(): void {
-    this.status = FriendRequestStatus.CANCELLED;
-  }
-
-  // Check if request is still pending
-  isPending(): boolean {
-    return this.status === FriendRequestStatus.PENDING;
+    this.friendService.cancelFriendRequest(this.id);
   }
 
   toJSON(): FriendRequestSerialized {
     return {
       senderId: this.senderId,
       receiverId: this.receiverId,
-      status: this.status,
       createdAt: this.createdAt.toISOString(),
       id: this.id,
     };
   }
 
   static fromJSON(data: FriendRequestSerialized): FriendRequest {
-    return new FriendRequest(
-      data.senderId,
-      data.receiverId,
-      data.status,
-      new Date(data.createdAt),
-      data.id,
-    );
+    return new FriendRequest(data.senderId, data.receiverId, new Date(data.createdAt), data.id);
   }
 }

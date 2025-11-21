@@ -1,6 +1,5 @@
 // TODO: Implement class methods and remove this linter bypass
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { FriendRequestStatus } from './FriendRequestStatus';
 import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
@@ -18,7 +17,7 @@ export class FriendService {
 
     // TODO: Check for existing friendship or pending request
 
-    const request = new FriendRequest(senderId, receiverId, FriendRequestStatus.PENDING);
+    const request = new FriendRequest(senderId, receiverId);
 
     // Save to database
     await this._saveFriendRequest(request);
@@ -30,10 +29,6 @@ export class FriendService {
   async acceptFriendRequest(requestId: string): Promise<Friendship> {
     const request = await this._getFriendRequest(requestId);
 
-    if (!request.isPending()) {
-      throw new Error('Friend request is not pending');
-    }
-
     request.accept();
     await this._updateFriendRequest(request);
 
@@ -42,6 +37,16 @@ export class FriendService {
     await this._saveFriendship(friendship);
     await this._deleteFriendRequest(request);
     return friendship;
+  }
+
+  async rejectFriendRequest(requestId: string) {
+    // TODO: Implement me
+    return;
+  }
+
+  async cancelFriendRequest(requestId: string) {
+    // TODO: Implement me
+    return;
   }
 
   // Get all friends for a user
