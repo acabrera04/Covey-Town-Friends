@@ -73,11 +73,11 @@ export class FriendService {
 
   // Get pending friend requests for a user
   async getPendingRequests(userId: string): Promise<FriendRequest[]> {
-    // Implementation depends on your database
+    // TODO: Implement get
     return [];
   }
 
-  // Database interaction methods (implement based on your DB choice)
+  // Database interaction methods
   private async _saveFriendRequest(request: FriendRequest): Promise<void> {
     // TODO: Implement database save
   }
