@@ -9,11 +9,7 @@ import { db } from '../../lib/firebase';
 
 // Service class to manage friend operations
 export class FriendService {
-  async sendFriendRequest(
-    senderId: string,
-    receiverId: string,
-    message?: string,
-  ): Promise<FriendRequest> {
+  async sendFriendRequest(senderId: string, receiverId: string): Promise<FriendRequest> {
     // TODO: Validate users exist
 
     if (senderId === receiverId) {
@@ -22,7 +18,7 @@ export class FriendService {
 
     // TODO: Check for existing friendship or pending request
 
-    const request = new FriendRequest(senderId, receiverId, FriendRequestStatus.PENDING, message);
+    const request = new FriendRequest(senderId, receiverId, FriendRequestStatus.PENDING);
 
     // Save to database
     await this._saveFriendRequest(request);
@@ -93,6 +89,10 @@ export class FriendService {
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
     // TODO: Implement database fetch
     throw new Error('Not implemented');
+  }
+
+  private async _deleteFriendRequest(id: string): Promise<void> {
+    // TODO: Replace with actual deletion logic once collection name finalized
   }
 
   private async _saveFriendship(friendship: Friendship): Promise<void> {
