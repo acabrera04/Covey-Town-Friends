@@ -40,7 +40,7 @@ export class FriendService {
     // Create friendship
     const friendship = new Friendship(request.senderId, request.receiverId);
     await this._saveFriendship(friendship);
-
+    await this._deleteFriendRequest(request);
     return friendship;
   }
 
@@ -91,7 +91,7 @@ export class FriendService {
     throw new Error('Not implemented');
   }
 
-  private async _deleteFriendRequest(id: string): Promise<void> {
+  private async _deleteFriendRequest(request: FriendRequest): Promise<void> {
     // TODO: Replace with actual deletion logic once collection name finalized
   }
 
