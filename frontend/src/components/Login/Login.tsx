@@ -27,6 +27,8 @@ import {
   deleteUser,
 } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
+import { db } from '../../lib/firebase';
+import { doc, runTransaction } from 'firebase/firestore';
 
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -103,7 +105,7 @@ export default function Login(): JSX.Element {
   };
 
   const handleEmailSignup = async () => {
-    let user = null;
+    let createdAuthUser: Awaited<ReturnType<typeof createUserWithEmailAndPassword>> | null = null;
     try {
       if (userPassword != userConfirmPassword) {
         toast({
@@ -121,9 +123,31 @@ export default function Login(): JSX.Element {
         });
         return;
       }
-      user = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
-      if (auth.currentUser && userName && userName.length > 0) {
-        await updateProfile(auth.currentUser, { displayName: userName });
+      setLoading(true);
+      createdAuthUser = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
+      const createdUserUID = createdAuthUser.user.uid;
+      const canonicalUsername = userName.trim();
+
+      // Use a transaction to ensure uniqueness of the username document.
+      // 'usernames' collection holds docs with id == canonicalUsername
+      await runTransaction(db, async transaction => {
+        const usernameRef = doc(db, 'usernames', canonicalUsername.toLowerCase());
+        const existing = await transaction.get(usernameRef);
+        if (existing.exists()) {
+          throw new Error('Username already taken');
+        }
+        // If available, create the claim document atomically within transaction.
+        transaction.set(usernameRef, {
+          uid: createdUserUID,
+          email: userEmail,
+          username: canonicalUsername,
+          createdAt: Date.now(),
+        });
+      });
+
+      // Update the displayName once username is successfully claimed.
+      if (auth.currentUser) {
+        await updateProfile(auth.currentUser, { displayName: canonicalUsername });
       }
 
       toast({
@@ -134,9 +158,15 @@ export default function Login(): JSX.Element {
       clearAndClose();
     } catch (err) {
       let errorMessage;
-      // Undos signup if there were any errors
-      if (user) {
-        await deleteUser(user.user);
+      // Rollback auth user if username claim failed or other errors occurred after creation.
+      if (createdAuthUser) {
+        // Only delete if we know the failure was due to username claim or subsequent steps.
+        if (
+          err instanceof Error &&
+          (err.message.includes('Username already taken') || err.message.includes('transaction'))
+        ) {
+          await deleteUser(createdAuthUser.user);
+        }
       }
       if (err instanceof Error && err.message === 'Firebase: Error (auth/email-already-in-use).') {
         errorMessage = 'Email is already in use.';
@@ -145,6 +175,8 @@ export default function Login(): JSX.Element {
         err.message === 'Firebase: Display name too long. (auth/invalid-profile-attribute).'
       ) {
         errorMessage = 'Username is too long.';
+      } else if (err instanceof Error && err.message.includes('Username already taken')) {
+        errorMessage = 'Username already taken.';
       } else {
         errorMessage = err instanceof Error ? err.message : 'Unknown error';
       }
@@ -153,6 +185,8 @@ export default function Login(): JSX.Element {
         description: errorMessage,
         status: 'error',
       });
+    } finally {
+      setLoading(false);
     }
   };
 
