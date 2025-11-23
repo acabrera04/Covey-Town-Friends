@@ -127,7 +127,6 @@ export class FriendService {
 
           const userRecord = {
             id: userDoc.id,
-            bio: userData.bio ?? '',
             createdAt: userData.createdAt ?? null,
             displayName: userData.displayName ?? '',
             email: userData.email ?? '',
