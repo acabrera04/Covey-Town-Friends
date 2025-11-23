@@ -1,19 +1,19 @@
 export interface FriendshipSerialized {
-  id: string;
+  id?: string;
   users: string[];
   createdAt: string;
 }
 
 // Friendship class representing an accepted friendship
 export class Friendship {
-  id: string;
+  id: string | undefined;
 
   users: string[];
 
   createdAt: Date;
 
-  constructor(userId1: string, userId2: string, createdAt?: Date, id?: string) {
-    this.id = id || '';
+  constructor(userId1: string, userId2: string, createdAt?: Date, id?: string | undefined) {
+    this.id = id || undefined;
     // Store user IDs in consistent order for easier querying
     this.users = [userId1, userId2].sort();
     this.createdAt = createdAt || new Date();
