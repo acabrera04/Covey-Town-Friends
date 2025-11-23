@@ -26,7 +26,8 @@ import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
 import { auth, db } from '../../lib/firebase';
 import { onAuthStateChanged, updateProfile } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp, getDoc, runTransaction } from 'firebase/firestore';
+import validateUsername from '../../classes/User';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -144,15 +145,12 @@ export default function TownSelection(): JSX.Element {
   };
 
   const handleUpdateUsername = async () => {
+    setUpdateUserName(updateUserName.trim());
     try {
-      if (updateUserName.length < 4) {
-        toast({
-          title: 'Bad username',
-          description: `Username must be at least 4 characters`,
-          status: 'error',
-        });
-        return;
+      if (auth.currentUser?.uid == null) {
+        throw new Error('Unable to get currentUser UID');
       }
+      validateUsername(updateUserName, auth.currentUser.uid);
       if (auth.currentUser) {
         await updateProfile(auth.currentUser, { displayName: updateUserName });
       }

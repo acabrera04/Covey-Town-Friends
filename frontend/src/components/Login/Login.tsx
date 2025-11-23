@@ -29,6 +29,7 @@ import {
 import { auth } from '../../lib/firebase';
 import { db } from '../../lib/firebase';
 import { doc, runTransaction } from 'firebase/firestore';
+import validateUsername from '../../classes/User';
 
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -115,14 +116,6 @@ export default function Login(): JSX.Element {
         });
         return;
       }
-      if (userName.length < 4) {
-        toast({
-          title: 'Bad username',
-          description: `Username must be at least 4 characters`,
-          status: 'error',
-        });
-        return;
-      }
       setLoading(true);
       createdAuthUser = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       const createdUserUID = createdAuthUser.user.uid;
@@ -130,12 +123,15 @@ export default function Login(): JSX.Element {
 
       // Use a transaction to ensure uniqueness of the username document.
       // 'usernames' collection holds docs with id == canonicalUsername
+      validateUsername(canonicalUsername.toLowerCase(), createdUserUID);
+
+      // Update the displayName once username is successfully claimed.
+      if (auth.currentUser) {
+        await updateProfile(auth.currentUser, { displayName: canonicalUsername });
+      }
+
       await runTransaction(db, async transaction => {
         const usernameRef = doc(db, 'usernames', canonicalUsername.toLowerCase());
-        const existing = await transaction.get(usernameRef);
-        if (existing.exists()) {
-          throw new Error('Username already taken');
-        }
         // If available, create the claim document atomically within transaction.
         transaction.set(usernameRef, {
           uid: createdUserUID,
@@ -144,12 +140,6 @@ export default function Login(): JSX.Element {
           createdAt: Date.now(),
         });
       });
-
-      // Update the displayName once username is successfully claimed.
-      if (auth.currentUser) {
-        await updateProfile(auth.currentUser, { displayName: canonicalUsername });
-      }
-
       toast({
         title: 'Signup successful',
         description: `Welcome!`,

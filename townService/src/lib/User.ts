@@ -1,3 +1,24 @@
+import { doc, runTransaction } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+
+export async function validateUsername(username: string, userUID: string) {
+  if (username.length < 4) {
+    throw new Error('Username must be at least 4 characters');
+  }
+  await runTransaction(db, async transaction => {
+    const usernameRef = doc(db, 'usernames', username.toLowerCase());
+    const existing = await transaction.get(usernameRef);
+    if (existing.exists()) {
+      throw new Error('Username already taken');
+    }
+    // If available, create the claim document atomically within transaction.
+    transaction.set(usernameRef, {
+      uid: userUID,
+      username: username.toLowerCase(),
+      createdAt: Date.now(),
+    });
+  });
+}
 // User class representing a user in the system
 export interface UserSerialized {
   id?: string;
