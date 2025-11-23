@@ -140,7 +140,7 @@ export default function Login(): JSX.Element {
         transaction.set(usernameRef, {
           uid: createdUserUID,
           email: userEmail,
-          username: canonicalUsername,
+          username: canonicalUsername.toLowerCase(),
           createdAt: Date.now(),
         });
       });
