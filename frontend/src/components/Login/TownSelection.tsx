@@ -177,6 +177,7 @@ export default function TownSelection(): JSX.Element {
           });
           return;
         }
+        const townUserName: string = firebaseIdToken ? userName : 'guest_' + userName.trim();
         if (!coveyRoomID || coveyRoomID.length === 0) {
           toast({
             title: 'Unable to join town',
@@ -209,7 +210,7 @@ export default function TownSelection(): JSX.Element {
         }, 1000);
         setIsJoining(true);
         const newController = new TownController({
-          userName,
+          userName: townUserName,
           townID: coveyRoomID,
           loginController,
           idToken: firebaseIdToken,
