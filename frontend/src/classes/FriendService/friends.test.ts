@@ -50,7 +50,7 @@ describe('friendFuncs.getFriends', () => {
     extendedFriendFuncs._getUsersByIds = jest
       .fn()
       .mockImplementation(async (ids: string[]) =>
-        ids.map(id => new User(id, '', '', new Date(), new Date(), '')),
+        ids.map(id => new User('', '', new Date(), new Date(), '', id)),
       );
 
     const friends = await friendFuncs.getFriends(mockUID);
@@ -78,7 +78,7 @@ describe('friendFuncs.getFriends', () => {
     extendedFriendFuncs._getUsersByIds = jest
       .fn()
       .mockImplementation(async (ids: string[]) =>
-        ids.map(id => new User(id, '', '', new Date(), new Date(), '')),
+        ids.map(id => new User('', '', new Date(), new Date(), '', id)),
       );
 
     const friends = await friendFuncs.getFriends(mockUID);
