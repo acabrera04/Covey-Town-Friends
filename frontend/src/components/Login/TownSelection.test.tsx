@@ -191,7 +191,7 @@ describe('TownSelection', () => {
 
     await waitFor(() => expect(getMockTownControllerCtor()).toHaveBeenCalled());
     const callArg = getMockTownControllerCtor().mock.calls.at(-1)?.[0];
-    expect(callArg.userName).toBe('Bob');
+    expect(callArg.userName).toBe('guest_Bob');
     expect(callArg.townID).toBe('town-123');
     // Not authenticated → undefined
     expect(callArg.idToken).toBeUndefined();
@@ -224,7 +224,7 @@ describe('TownSelection', () => {
     // Then join flow kicks in with returned ID
     await waitFor(() => expect(getMockTownControllerCtor()).toHaveBeenCalled());
     const callArg = getMockTownControllerCtor().mock.calls.at(-1)?.[0];
-    expect(callArg.userName).toBe('Charlie');
+    expect(callArg.userName).toBe('guest_Charlie');
     expect(callArg.townID).toBe('new-town-id');
     expect(callArg.idToken).toBeUndefined();
 
