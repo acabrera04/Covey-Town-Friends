@@ -18,7 +18,7 @@ export class FriendRequest {
   createdAt: Date;
 
   constructor(senderId: string, receiverId: string, createdAt?: Date, id?: string) {
-    this.id = id || '';
+    this.id = id || undefined;
     this.senderId = senderId;
     this.receiverId = receiverId;
     this.createdAt = createdAt || new Date();
