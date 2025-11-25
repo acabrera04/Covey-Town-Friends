@@ -18,6 +18,7 @@ describe('friendFuncs.getFriends', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     friendFuncs = new FriendService();
+    (FriendService as any)._friendsCache.clear();
   });
 
   it('returns an empty array when no friendships are found', async () => {
