@@ -164,6 +164,7 @@ describe('friendFuncs.getFriends', () => {
       });
       const extendedFriendFuncs = friendFuncs as unknown as {
         _getUsersByIds: (ids: string[]) => Promise<User[]>;
+        _getFriendRequest: (id: string) => Promise<FriendRequest>;
       };
       extendedFriendFuncs._getUsersByIds = jest
         .fn()
@@ -181,9 +182,9 @@ describe('friendFuncs.getFriends', () => {
       expect(getDocs).toHaveBeenCalledTimes(1); // Call count should remain 1
 
       // mock _getFriendRequest to return a request involving mockUID so cache is cleared
-      jest.spyOn(friendFuncs as any, '_getFriendRequest').mockResolvedValue(
-        new FriendRequest(mockUID, 'friendB')
-      );
+      extendedFriendFuncs._getFriendRequest = jest
+        .fn()
+        .mockResolvedValue(new FriendRequest(mockUID, 'friendB'));
 
       await friendFuncs.acceptFriendRequest('request123'); // simulate friendship change
 
