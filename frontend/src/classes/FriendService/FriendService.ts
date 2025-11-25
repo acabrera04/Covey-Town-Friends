@@ -49,8 +49,24 @@ export class FriendService {
     return;
   }
 
+  private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
+
+  private static readonly CACHE_TTL = 300 * 1000; // 5 minutes - TODO: tune this later
+
+  // Invalidate the friends list cache for a specific user
+  private _invalidateCache(userId: string) {
+    FriendService._friendsCache.delete(userId);
+  }
+
   // Get all friends for a user
   async getFriends(userId: string): Promise<User[]> {
+    const now = Date.now();
+    const cached = FriendService._friendsCache.get(userId);
+
+    if (cached && now - cached.timestamp < FriendService.CACHE_TTL) {
+      return cached.data;
+    }
+
     const friendIdList: string[] = [];
     try {
       const friendshipsRef = collection(db, 'friendships');
@@ -69,7 +85,9 @@ export class FriendService {
           friendIdList.push(frienduserId);
         }
       });
-      return await this._getUsersByIds(friendIdList);
+      const friends = await this._getUsersByIds(friendIdList);
+      FriendService._friendsCache.set(userId, { timestamp: now, data: friends });
+      return friends;
     } catch (error) {
       console.error('Error fetching friendships:', error);
       return [];
@@ -102,11 +120,10 @@ export class FriendService {
 
   private async _saveFriendship(friendship: Friendship): Promise<void> {
     // TODO: Implement database save
-  }
 
-  private async _getFriendshipsForUser(userId: string): Promise<Friendship[]> {
-    // TODO: Implement database query
-    return [];
+    // Invalidate the friends list cache for both users
+    this._invalidateCache(friendship.users[0]);
+    this._invalidateCache(friendship.users[1]);
   }
 
   private async _getUsersByIds(userIds: string[]): Promise<User[]> {
