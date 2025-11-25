@@ -53,8 +53,8 @@ export class FriendService {
 
   private static readonly _cacheTtl = 300 * 1000; // 5 minutes - TODO: tune this later
 
-  // Invalidate the friends list cache for a specific user
-  private _invalidateCache(userId: string) {
+  // Clear the friends list cache for a specific user
+  private _clearCache(userId: string) {
     FriendService._friendsCache.delete(userId);
   }
 
@@ -127,8 +127,8 @@ export class FriendService {
     // TODO: Implement database save
 
     // Invalidate the friends list cache for both users
-    this._invalidateCache(friendship.users[0]);
-    this._invalidateCache(friendship.users[1]);
+    this._clearCache(friendship.users[0]);
+    this._clearCache(friendship.users[1]);
   }
 
   private async _getUsersByIds(userIds: string[]): Promise<User[]> {
