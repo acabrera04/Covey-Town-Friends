@@ -1,4 +1,5 @@
 import { FriendService } from './FriendService';
+import { FriendRequest } from './FriendRequest';
 import { getDocs, collection, where } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import User from '../User';
@@ -154,6 +155,41 @@ describe('friendFuncs.getFriends', () => {
       } finally {
         global.Date.now = realDateNow;
       }
+    });
+
+    it('clears cache when a friendship is added or removed', async () => {
+      const mockDocs = [{ data: () => ({ users: [mockUID, 'friendA'] }) }];
+      (getDocs as jest.Mock).mockResolvedValue({
+        forEach: (cb: (doc: { data: () => { users: string[] } }) => void) => mockDocs.forEach(cb),
+      });
+      const extendedFriendFuncs = friendFuncs as unknown as {
+        _getUsersByIds: (ids: string[]) => Promise<User[]>;
+      };
+      extendedFriendFuncs._getUsersByIds = jest
+        .fn()
+        .mockImplementation(async (ids: string[]) =>
+          ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+        );
+
+      // initial call - should query Firestore
+      await friendFuncs.getFriends(mockUID);
+      expect(getDocs).toHaveBeenCalledTimes(1);
+
+      // second call - should use cache
+      const friends = await friendFuncs.getFriends(mockUID);
+      expect(friends.map(f => f.id)).toEqual(['friendA']);
+      expect(getDocs).toHaveBeenCalledTimes(1); // Call count should remain 1
+
+      // mock _getFriendRequest to return a request involving mockUID so cache is cleared
+      jest.spyOn(friendFuncs as any, '_getFriendRequest').mockResolvedValue(
+        new FriendRequest(mockUID, 'friendB')
+      );
+
+      await friendFuncs.acceptFriendRequest('request123'); // simulate friendship change
+
+      // third call after simulating friendship change - should refetch
+      await friendFuncs.getFriends(mockUID);
+      expect(getDocs).toHaveBeenCalledTimes(2);
     });
   });
 });
