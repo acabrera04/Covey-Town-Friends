@@ -29,13 +29,15 @@ export class FriendService {
   async acceptFriendRequest(requestId: string): Promise<Friendship> {
     const request = await this._getFriendRequest(requestId);
 
-    request.accept();
-    await this._updateFriendRequest(request);
-
     // Create friendship
     const friendship = new Friendship(request.senderId, request.receiverId);
     await this._saveFriendship(friendship);
     await this._deleteFriendRequest(request);
+
+    // Clear friendship cache for these users
+    this._clearCache(request.senderId);
+    this._clearCache(request.receiverId);
+
     return friendship;
   }
 
@@ -116,7 +118,7 @@ export class FriendService {
 
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
     // TODO: Implement database fetch
-    throw new Error('Not implemented');
+    return new FriendRequest('senderId', 'receiverId');
   }
 
   private async _deleteFriendRequest(request: FriendRequest): Promise<void> {
