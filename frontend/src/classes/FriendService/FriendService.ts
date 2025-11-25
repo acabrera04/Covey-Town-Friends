@@ -51,11 +51,16 @@ export class FriendService {
 
   private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
 
-  private static readonly CACHE_TTL = 300 * 1000; // 5 minutes - TODO: tune this later
+  private static readonly _cacheTtl = 300 * 1000; // 5 minutes - TODO: tune this later
 
   // Invalidate the friends list cache for a specific user
   private _invalidateCache(userId: string) {
     FriendService._friendsCache.delete(userId);
+  }
+
+  // Clear the entire cache (workaround for unit testing)
+  static clearCacheForTests() {
+    FriendService._friendsCache.clear();
   }
 
   // Get all friends for a user
@@ -63,7 +68,7 @@ export class FriendService {
     const now = Date.now();
     const cached = FriendService._friendsCache.get(userId);
 
-    if (cached && now - cached.timestamp < FriendService.CACHE_TTL) {
+    if (cached && now - cached.timestamp < FriendService._cacheTtl) {
       return cached.data;
     }
 
