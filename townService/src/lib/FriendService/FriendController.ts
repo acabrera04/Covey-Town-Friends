@@ -1,0 +1,37 @@
+import { Body, Controller, Get, Path, Post, Route, Tags } from 'tsoa';
+import FriendService from './FriendService';
+import { FriendRequestSerialized } from './FriendRequest';
+import { FriendshipSerialized } from './Friendship';
+import { UserSerialized } from '../User';
+
+interface FriendRequestCreateRequest {
+  senderId: string;
+  receiverId: string;
+}
+
+@Route('friends')
+@Tags('friends')
+export default class FriendController extends Controller {
+  private _friendService: FriendService = new FriendService();
+
+  @Post('requests')
+  public async sendFriendRequest(
+    @Body() requestBody: FriendRequestCreateRequest,
+  ): Promise<FriendRequestSerialized> {
+    const { senderId, receiverId } = requestBody;
+    const result = await this._friendService.sendFriendRequest(senderId, receiverId);
+    return result.toJSON();
+  }
+
+  @Post('requests/{requestId}/accept')
+  public async acceptFriendRequest(@Path() requestId: string): Promise<FriendshipSerialized> {
+    const result = await this._friendService.acceptFriendRequest(requestId);
+    return result.toJSON();
+  }
+
+  @Get('{userId}')
+  public async getFriends(@Path() userId: string): Promise<UserSerialized[]> {
+    const friends = await this._friendService.getFriends(userId);
+    return friends.map(f => f.toJSON());
+  }
+}
