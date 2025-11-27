@@ -83,7 +83,7 @@ export default function Login(): JSX.Element {
     }
   };
 
-  const handleFirebaseLogin = async () => {
+  const handleEmailLogin = async () => {
     try {
       await signInWithEmailAndPassword(auth, userEmail, userPassword);
 
@@ -102,7 +102,7 @@ export default function Login(): JSX.Element {
     }
   };
 
-  const handleFirebaseSignup = async () => {
+  const handleEmailSignup = async () => {
     let user = null;
     try {
       if (userPassword != userConfirmPassword) {
@@ -334,7 +334,7 @@ export default function Login(): JSX.Element {
                     <Button
                       data-testid='loginButton'
                       colorScheme='blue'
-                      onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
+                      onClick={isSignupMode ? handleEmailSignup : handleEmailLogin}
                       isDisabled={
                         loading ||
                         (isSignupMode
