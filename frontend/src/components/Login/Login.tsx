@@ -70,7 +70,17 @@ export default function Login(): JSX.Element {
   const handleGoogleLoginSignup = async () => {
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
+      const googleUser = await signInWithPopup(auth, provider);
+      const googleDisplayName = googleUser.user.displayName;
+
+      try {
+        if (!googleDisplayName) {
+          throw new Error('Unable to retrieve display name from Google Auth');
+        }
+        User.validateUsername(googleDisplayName);
+      } catch (err) {
+        // TODO: If google displayName is invalid, show new modal allowing user to choose a displayname
+      }
       toast({
         title: 'Login successful',
         description: `Welcome back!`,
