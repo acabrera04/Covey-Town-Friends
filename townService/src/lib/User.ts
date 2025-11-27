@@ -1,4 +1,4 @@
-import { doc, runTransaction } from 'firebase/firestore';
+import { doc, runTransaction, Transaction } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
 // User class representing a user in the system
@@ -104,15 +104,34 @@ export default class User {
     return new User(email, displayName, createdAt, lastLoginAt, photoURL, id);
   }
 
+  private static async _checkUserNameAvailability(
+    transaction: Transaction,
+    username: string,
+    userId?: string,
+  ) {
+    const usernameRef = doc(db, 'usernames', username.toLowerCase());
+    const usernameDoc = await transaction.get(usernameRef);
+
+    if (usernameDoc.exists()) {
+      const data = usernameDoc.data();
+      if (userId && data.userId !== userId) {
+        throw new Error('Username already taken');
+      }
+    }
+
+    return usernameRef; // Return the ref to be used by the writer
+  }
+
   /**
    * Used to validate registered (non-guest) usernames.
    * @param username - the username to be tested
+   * @param userId - (optional) the user's unique userId
    * @returns - A promise that resolves if the username is valid
    * @throws {Error} If the username length is less than 4 characters
    * @throws {Error} If the username starts with 'guest_'
    * @throws {Error} If the username is already in use
    */
-  static async validateUsername(username: string) {
+  static async validateUsername(username: string, userId?: string) {
     if (username.length < 4) {
       throw new Error('Username must be at least 4 characters');
     }
@@ -120,11 +139,14 @@ export default class User {
       throw new Error('Registered users cannot use guest username prefix');
     }
     await runTransaction(db, async transaction => {
-      const usernameRef = doc(db, 'usernames', username.toLowerCase());
-      const existing = await transaction.get(usernameRef);
-      if (existing.exists()) {
-        throw new Error('Username already taken');
-      }
+      await this._checkUserNameAvailability(transaction, username, userId);
+    });
+  }
+
+  static async reserveUsername(username: string, userId: string) {
+    await runTransaction(db, async transaction => {
+      const usernameRef = await this._checkUserNameAvailability(transaction, username, userId);
+      transaction.set(usernameRef, { userId: userId });
     });
   }
 }

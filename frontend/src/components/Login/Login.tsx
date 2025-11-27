@@ -41,6 +41,7 @@ export default function Login(): JSX.Element {
   const [loading, setLoading] = useState(false);
   const [isSignupMode, setIsSignupMode] = useState(false);
   const [isPasswordResetMode, setIsPasswordResetMode] = useState(false);
+  const [showDisplayNameSelection, setShowDisplayNameSelection] = useState(false);
 
   const toast = useToast();
 
@@ -72,14 +73,22 @@ export default function Login(): JSX.Element {
       const provider = new GoogleAuthProvider();
       const googleUser = await signInWithPopup(auth, provider);
       const googleDisplayName = googleUser.user.displayName;
+      const googleUserId = googleUser.user.uid;
+
+      // TODO: Might want to create some function like `isReturningUser` to go here and save some trouble of validating usernames on every login.
+      // Google doesn't seem to send any data about whether the ineraction is a first-time signUp or returning logIn, so we would have to check this manually against the data in Firebase
 
       try {
         if (!googleDisplayName) {
           throw new Error('Unable to retrieve display name from Google Auth');
         }
-        User.validateUsername(googleDisplayName);
+        // TODO: The errors thrown by these methods don't "come back up the stack" to be caught here, have to look into how this is supposed to work and possibly just have them return false values instead.
+        User.validateUsername(googleDisplayName, googleUserId);
+        User.reserveUsername(googleDisplayName, googleUserId);
       } catch (err) {
         // TODO: If google displayName is invalid, show new modal allowing user to choose a displayname
+        setShowDisplayNameSelection(true);
+        console.log('mom look I caught an error');
       }
       toast({
         title: 'Login successful',
@@ -241,7 +250,9 @@ export default function Login(): JSX.Element {
           Login
         </Button>
       </Flex>
-
+      <Modal isOpen={showDisplayNameSelection} onClose={clearAndClose} size='lg'>
+        Test!
+      </Modal>
       <Modal isOpen={isOpen} onClose={clearAndClose} size='xl'>
         <ModalOverlay />
         <ModalContent>

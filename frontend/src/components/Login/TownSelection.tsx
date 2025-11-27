@@ -150,7 +150,7 @@ export default function TownSelection(): JSX.Element {
       if (auth.currentUser?.uid == null) {
         throw new Error('Unable to get currentUser UID');
       }
-      User.validateUsername(updateUserName);
+      User.validateUsername(updateUserName, auth.currentUser.uid);
       if (auth.currentUser) {
         await updateProfile(auth.currentUser, { displayName: updateUserName });
       }
