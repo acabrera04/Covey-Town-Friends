@@ -29,7 +29,7 @@ import {
 import { auth } from '../../lib/firebase';
 import { db } from '../../lib/firebase';
 import { doc, runTransaction } from 'firebase/firestore';
-import validateUsername from '../../classes/User';
+import User from '../../classes/User';
 
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -123,7 +123,7 @@ export default function Login(): JSX.Element {
 
       // Use a transaction to ensure uniqueness of the username document.
       // 'usernames' collection holds docs with id == canonicalUsername
-      validateUsername(canonicalUsername.toLowerCase(), createdUserUID);
+      User.validateUsername(canonicalUsername.toLowerCase());
 
       // Update the displayName once username is successfully claimed.
       if (auth.currentUser) {
