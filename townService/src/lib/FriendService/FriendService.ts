@@ -4,9 +4,10 @@ import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
 import admin from '../FirebaseAdmin';
+import { logError } from '../../Utils';
 
 // Service class to manage friend operations
-export class FriendService {
+export default class FriendService {
   async sendFriendRequest(senderId: string, receiverId: string): Promise<FriendRequest> {
     // TODO: Validate users exist
 
@@ -42,12 +43,10 @@ export class FriendService {
 
   async rejectFriendRequest(requestId: string) {
     // TODO: Implement me
-    return;
   }
 
   async cancelFriendRequest(requestId: string) {
     // TODO: Implement me
-    return;
   }
 
   private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
@@ -83,10 +82,10 @@ export class FriendService {
 
       querySnapshot.forEach(doc => {
         const data = doc.data();
-        const users: string[] = data.users;
+        const { users } = data;
 
         // get friend userIds from the userId pairs, add to array
-        const frienduserId = users.find(friendId => friendId !== userId);
+        const frienduserId = users.find((friendId: string) => friendId !== userId);
         if (frienduserId) {
           friendIdList.push(frienduserId);
         }
@@ -95,7 +94,7 @@ export class FriendService {
       FriendService._friendsCache.set(userId, { timestamp: now, data: friends });
       return friends;
     } catch (error) {
-      console.error('Error fetching friendships:', error);
+      logError(error);
       return [];
     }
   }
@@ -141,10 +140,17 @@ export class FriendService {
       const usersById = new Map<string, User>();
 
       // Firestore 'in' queries are limited to 10 items, so process ids in chunks of 10
+      const promises = [];
       for (let startIndex = 0; startIndex < userIds.length; startIndex += 10) {
         const idBatch = userIds.slice(startIndex, startIndex + 10);
-        const querySnapshot = await usersCollectionRef.where(admin.firestore.FieldPath.documentId(), 'in', idBatch).get();
+        promises.push(
+          usersCollectionRef.where(admin.firestore.FieldPath.documentId(), 'in', idBatch).get(),
+        );
+      }
 
+      const querySnapshots = await Promise.all(promises);
+
+      querySnapshots.forEach(querySnapshot => {
         querySnapshot.forEach(userDoc => {
           const userData = userDoc.data();
 
@@ -159,12 +165,12 @@ export class FriendService {
 
           usersById.set(userDoc.id, userRecord);
         });
-      }
+      });
 
       // Return users in the same order as requested, omitting any missing users
       return userIds.map(id => usersById.get(id)).filter((u): u is User => !!u);
     } catch (err) {
-      console.error('Error fetching users by ids:', err);
+      logError(err);
       return [];
     }
   }

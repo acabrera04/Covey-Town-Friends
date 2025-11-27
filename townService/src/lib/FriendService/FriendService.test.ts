@@ -1,4 +1,4 @@
-import { FriendService } from './FriendService';
+import FriendService from './FriendService';
 import { FriendRequest } from './FriendRequest';
 import User from '../User';
 
@@ -55,7 +55,7 @@ describe('friendFuncs.getFriends', () => {
       { data: () => ({ users: ['friendB', mockUID] }) },
       { data: () => ({ users: ['friendC', mockUID] }) },
     ];
-    
+
     // We need to handle multiple calls to get() if _getUsersByIds calls it too.
     // But here we are mocking _getUsersByIds, so get() is only called for friendships.
     mockGet.mockResolvedValue({
@@ -90,7 +90,7 @@ describe('friendFuncs.getFriends', () => {
     mockGet.mockResolvedValue({
       forEach: (cb: (doc: { data: () => { users: string[] } }) => void) => mockDocs.forEach(cb),
     });
-    
+
     const extendedFriendFuncs = friendFuncs as unknown as {
       _getUsersByIds: (ids: string[]) => Promise<User[]>;
     };
@@ -107,7 +107,7 @@ describe('friendFuncs.getFriends', () => {
   it('handles errors gracefully and returns an empty array', async () => {
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
     mockGet.mockRejectedValue(new Error('Firestore error'));
-    
+
     const friends = await friendFuncs.getFriends(mockUID);
     expect(friends).toEqual([]);
 
