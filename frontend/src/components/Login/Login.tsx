@@ -64,15 +64,28 @@ export default function Login(): JSX.Element {
     onClose();
   };
 
-  const handleFirebaseLogin = async () => {
+  const handleGoogleLoginSignup = async () => {
     try {
-      // If email field is empty then default to signing in with Google
-      if (!userEmail) {
-        const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider);
-      } else {
-        await signInWithEmailAndPassword(auth, userEmail, userPassword);
-      }
+      const provider = new GoogleAuthProvider();
+      await signInWithPopup(auth, provider);
+      toast({
+        title: 'Login successful',
+        description: `Welcome back!`,
+        status: 'success',
+      });
+      clearAndClose();
+    } catch (err) {
+      toast({
+        title: 'Login failed',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
+
+  const handleEmailLogin = async () => {
+    try {
+      await signInWithEmailAndPassword(auth, userEmail, userPassword);
 
       toast({
         title: 'Login successful',
@@ -89,7 +102,7 @@ export default function Login(): JSX.Element {
     }
   };
 
-  const handleFirebaseSignup = async () => {
+  const handleEmailSignup = async () => {
     let user = null;
     try {
       if (userPassword != userConfirmPassword) {
@@ -321,7 +334,7 @@ export default function Login(): JSX.Element {
                     <Button
                       data-testid='loginButton'
                       colorScheme='blue'
-                      onClick={isSignupMode ? handleFirebaseSignup : handleFirebaseLogin}
+                      onClick={isSignupMode ? handleEmailSignup : handleEmailLogin}
                       isDisabled={
                         loading ||
                         (isSignupMode
@@ -346,7 +359,7 @@ export default function Login(): JSX.Element {
                   <Heading p='3' as='h3' size='md'>
                     Or
                   </Heading>
-                  <Button onClick={handleFirebaseLogin} variant='outline'>
+                  <Button onClick={handleGoogleLoginSignup} variant='outline'>
                     {isSignupMode ? 'Signup' : 'Login'} with Google
                   </Button>
                 </Flex>
