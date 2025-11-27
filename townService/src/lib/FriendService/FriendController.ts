@@ -11,7 +11,9 @@ interface FriendRequestCreateRequest {
 
 @Route('friends')
 @Tags('friends')
-export default class FriendController extends Controller {
+// TSOA (which we use to generate the REST API from this file) does not support default exports, so the controller can't be a default export.
+// eslint-disable-next-line import/prefer-default-export
+export class FriendController extends Controller {
   private _friendService: FriendService = new FriendService();
 
   @Post('requests')
