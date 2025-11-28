@@ -33,7 +33,7 @@ export default class FriendService {
     // Create friendship
     const friendship = new Friendship(request.senderId, request.receiverId);
     await this._saveFriendship(friendship);
-    await this._deleteFriendRequest(request);
+    await this._deleteFriendRequest(requestId);
 
     // Clear friendship cache for these users
     this._clearCache(request.senderId);
@@ -119,16 +119,29 @@ export default class FriendService {
 
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
     // TODO: Implement database fetch
-    return new FriendRequest('senderId', 'receiverId', 'pending');
+    const friendRequestsRef = admin.firestore().collection('friend_requests');
+    const docSnapshot = await friendRequestsRef.doc(id).get();
+
+    if (!docSnapshot.exists) {
+      throw new Error(`Friend request with id ${id} not found`);
+    }
+
+    const data = docSnapshot.data();
+    if (!data) {
+      throw new Error(`Invalid friend request data for id ${id}`);
+    }
+
+    return new FriendRequest(data.senderId, data.receiverId, data.status, data.createdAt, id);
   }
 
-  private async _deleteFriendRequest(request: FriendRequest): Promise<void> {
-    // TODO: Replace with actual deletion logic once collection name finalized
+  private async _deleteFriendRequest(id: string): Promise<void> {
+    const friendRequestsRef = admin.firestore().collection('friend_requests');
+    await friendRequestsRef.doc(id).delete();
   }
 
   private async _saveFriendship(friendship: Friendship): Promise<void> {
-    // TODO: Implement database save
-
+    const friendShipRef = admin.firestore().collection('friendships');
+    await friendShipRef.add(friendship);
     // Invalidate the friends list cache for both users
     this._clearCache(friendship.users[0]);
     this._clearCache(friendship.users[1]);
