@@ -112,9 +112,9 @@ export default class FriendService {
     await friendRequestsRef.add(request);
   }
 
-  private async _updateFriendRequest(request: FriendRequest): Promise<void> {
-    // TODO: Implement database update
-    // needs to either update existing friendRequest or remove the old one and add a new one
+  private async _updateFriendRequest(id: string, updatedRequest: FriendRequest): Promise<void> {
+    const friendRequestsRef = admin.firestore().collection('friend_requests');
+    await friendRequestsRef.doc(id).set(updatedRequest);
   }
 
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
