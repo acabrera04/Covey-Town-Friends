@@ -1,5 +1,3 @@
-// TODO: Implement class methods and remove this linter bypass
-/* eslint-disable @typescript-eslint/no-unused-vars */
 import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
@@ -41,12 +39,14 @@ export default class FriendService {
     return friendship;
   }
 
-  async rejectFriendRequest(requestId: string) {
-    // TODO: Implement me
+  async rejectFriendRequest(requestId: string): Promise<void> {
+    const request = await this._getFriendRequest(requestId);
+    await this._deleteFriendRequest(request);
   }
 
-  async cancelFriendRequest(requestId: string) {
-    // TODO: Implement me
+  async cancelFriendRequest(requestId: string): Promise<void> {
+    const request = await this._getFriendRequest(requestId);
+    await this._deleteFriendRequest(request);
   }
 
   private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
@@ -101,30 +101,82 @@ export default class FriendService {
 
   // Get pending friend requests for a user
   async getPendingRequests(userId: string): Promise<FriendRequest[]> {
-    // TODO: Implement get
-    return [];
+    try {
+      const db = admin.firestore();
+      const friendRequestsRef = db.collection('friendRequests');
+
+      // Get requests where user is the receiver
+      const receivedSnapshot = await friendRequestsRef.where('receiverId', '==', userId).get();
+
+      const requests: FriendRequest[] = [];
+      receivedSnapshot.forEach(doc => {
+        const data = doc.data();
+        requests.push(
+          new FriendRequest(data.senderId, data.receiverId, new Date(data.createdAt), doc.id),
+        );
+      });
+
+      return requests;
+    } catch (error) {
+      logError(error);
+      return [];
+    }
   }
 
   // Database interaction methods
   private async _saveFriendRequest(request: FriendRequest): Promise<void> {
-    // TODO: Implement database save
+    const db = admin.firestore();
+    const docRef = await db.collection('friendRequests').add({
+      senderId: request.senderId,
+      receiverId: request.receiverId,
+      createdAt: request.createdAt.toISOString(),
+    });
+    request.id = docRef.id;
   }
 
   private async _updateFriendRequest(request: FriendRequest): Promise<void> {
-    // TODO: Implement database update
+    if (!request.id) {
+      throw new Error('Friend request ID is required for update');
+    }
+    const db = admin.firestore();
+    await db.collection('friendRequests').doc(request.id).update({
+      senderId: request.senderId,
+      receiverId: request.receiverId,
+      createdAt: request.createdAt.toISOString(),
+    });
   }
 
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
-    // TODO: Implement database fetch
-    return new FriendRequest('senderId', 'receiverId');
+    const db = admin.firestore();
+    const doc = await db.collection('friendRequests').doc(id).get();
+
+    if (!doc.exists) {
+      throw new Error('Friend request not found');
+    }
+
+    const data = doc.data();
+    if (!data) {
+      throw new Error('Friend request data is empty');
+    }
+
+    return new FriendRequest(data.senderId, data.receiverId, new Date(data.createdAt), doc.id);
   }
 
   private async _deleteFriendRequest(request: FriendRequest): Promise<void> {
-    // TODO: Replace with actual deletion logic once collection name finalized
+    if (!request.id) {
+      throw new Error('Friend request ID is required for deletion');
+    }
+    const db = admin.firestore();
+    await db.collection('friendRequests').doc(request.id).delete();
   }
 
   private async _saveFriendship(friendship: Friendship): Promise<void> {
-    // TODO: Implement database save
+    const db = admin.firestore();
+    const docRef = await db.collection('friendships').add({
+      users: friendship.users,
+      createdAt: friendship.createdAt.toISOString(),
+    });
+    friendship.id = docRef.id;
 
     // Invalidate the friends list cache for both users
     this._clearCache(friendship.users[0]);
