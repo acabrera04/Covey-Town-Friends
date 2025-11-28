@@ -205,7 +205,7 @@ describe('friendFuncs.getFriends', () => {
       // mock _getFriendRequest to return a request involving mockUID so cache is cleared
       extendedFriendFuncs._getFriendRequest = jest
         .fn()
-        .mockResolvedValue(new FriendRequest(mockUID, 'friendB'));
+        .mockResolvedValue(new FriendRequest(mockUID, 'friendB', 'pending'));
 
       await friendFuncs.acceptFriendRequest('request123'); // simulate friendship change
 
@@ -213,5 +213,23 @@ describe('friendFuncs.getFriends', () => {
       await friendFuncs.getFriends(mockUID);
       expect(mockGet).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+describe('friendFuncs.acceptFriendRequest', () => {
+  const requestID = '12345';
+
+  let friendFuncs: FriendService;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+
+    friendFuncs = new FriendService();
+  });
+
+  it('saves the added friend to firebase', async () => {
+    await friendFuncs.acceptFriendRequest(requestID);
+
+    expect(mockCollection).toHaveBeenCalledWith('friendships');
   });
 });

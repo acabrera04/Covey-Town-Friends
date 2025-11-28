@@ -1,5 +1,6 @@
 // TODO: Implement class methods and remove this linter bypass
 /* eslint-disable @typescript-eslint/no-unused-vars */
+import { LocalList } from 'twilio/lib/rest/api/v2010/account/availablePhoneNumber/local';
 import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
@@ -17,7 +18,7 @@ export default class FriendService {
 
     // TODO: Check for existing friendship or pending request
 
-    const request = new FriendRequest(senderId, receiverId);
+    const request = new FriendRequest(senderId, receiverId, 'pending');
 
     // Save to database
     await this._saveFriendRequest(request);
@@ -107,16 +108,18 @@ export default class FriendService {
 
   // Database interaction methods
   private async _saveFriendRequest(request: FriendRequest): Promise<void> {
-    // TODO: Implement database save
+    const friendRequestsRef = admin.firestore().collection('friend_requests');
+    await friendRequestsRef.add(request);
   }
 
   private async _updateFriendRequest(request: FriendRequest): Promise<void> {
     // TODO: Implement database update
+    // needs to either update existing friendRequest or remove the old one and add a new one
   }
 
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
     // TODO: Implement database fetch
-    return new FriendRequest('senderId', 'receiverId');
+    return new FriendRequest('senderId', 'receiverId', 'pending');
   }
 
   private async _deleteFriendRequest(request: FriendRequest): Promise<void> {

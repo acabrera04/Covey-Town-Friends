@@ -1,6 +1,7 @@
 export interface FriendRequestSerialized {
   senderId: string;
   receiverId: string;
+  status: string;
   createdAt: string;
   id: string;
 }
@@ -13,12 +14,15 @@ export class FriendRequest {
 
   receiverId: string;
 
+  status: string;
+
   createdAt: Date;
 
-  constructor(senderId: string, receiverId: string, createdAt?: Date, id?: string) {
+  constructor(senderId: string, receiverId: string, status: string, createdAt?: Date, id?: string) {
     this.id = id || undefined;
     this.senderId = senderId;
     this.receiverId = receiverId;
+    this.status = status;
     this.createdAt = createdAt || new Date();
   }
 
@@ -29,12 +33,19 @@ export class FriendRequest {
     return {
       senderId: this.senderId,
       receiverId: this.receiverId,
+      status: this.status,
       createdAt: this.createdAt.toISOString(),
       id: this.id,
     };
   }
 
   static fromJSON(data: FriendRequestSerialized): FriendRequest {
-    return new FriendRequest(data.senderId, data.receiverId, new Date(data.createdAt), data.id);
+    return new FriendRequest(
+      data.senderId,
+      data.receiverId,
+      data.status,
+      new Date(data.createdAt),
+      data.id,
+    );
   }
 }
