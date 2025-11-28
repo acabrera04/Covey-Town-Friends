@@ -4,7 +4,7 @@ import { LocalList } from 'twilio/lib/rest/api/v2010/account/availablePhoneNumbe
 import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
-import admin from '../FirebaseAdmin';
+import admin, { db } from '../FirebaseAdmin';
 import { logError } from '../../Utils';
 
 // Service class to manage friend operations
@@ -75,7 +75,6 @@ export default class FriendService {
 
     const friendIdList: string[] = [];
     try {
-      const db = admin.firestore();
       const friendshipsRef = db.collection('friendships');
 
       // create query where the provided userId is in one of the pairs
@@ -108,18 +107,18 @@ export default class FriendService {
 
   // Database interaction methods
   private async _saveFriendRequest(request: FriendRequest): Promise<void> {
-    const friendRequestsRef = admin.firestore().collection('friend_requests');
+    const friendRequestsRef = db.collection('friend_requests');
     await friendRequestsRef.add(request);
   }
 
   private async _updateFriendRequest(id: string, updatedRequest: FriendRequest): Promise<void> {
-    const friendRequestsRef = admin.firestore().collection('friend_requests');
+    const friendRequestsRef = db.collection('friend_requests');
     await friendRequestsRef.doc(id).set(updatedRequest);
   }
 
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
     // TODO: Implement database fetch
-    const friendRequestsRef = admin.firestore().collection('friend_requests');
+    const friendRequestsRef = db.collection('friend_requests');
     const docSnapshot = await friendRequestsRef.doc(id).get();
 
     if (!docSnapshot.exists) {
@@ -135,12 +134,12 @@ export default class FriendService {
   }
 
   private async _deleteFriendRequest(id: string): Promise<void> {
-    const friendRequestsRef = admin.firestore().collection('friend_requests');
+    const friendRequestsRef = db.collection('friend_requests');
     await friendRequestsRef.doc(id).delete();
   }
 
   private async _saveFriendship(friendship: Friendship): Promise<void> {
-    const friendShipRef = admin.firestore().collection('friendships');
+    const friendShipRef = db.collection('friendships');
     await friendShipRef.add(friendship);
     // Invalidate the friends list cache for both users
     this._clearCache(friendship.users[0]);
@@ -151,7 +150,6 @@ export default class FriendService {
     if (!userIds || userIds.length === 0) return [];
 
     try {
-      const db = admin.firestore();
       const usersCollectionRef = db.collection('users');
       const usersById = new Map<string, User>();
 
