@@ -50,8 +50,17 @@ export default class FriendService {
     // TODO: Implement me
   }
 
-  async removeFriend(userId: string, friendId: string) {
-    // TODO: Implement me
+  async removeFriend(userId: string, friendId: string): Promise<void> {
+    // TODO: Validate users exist
+    if (userId === friendId) {
+      throw new Error('Cannot remove yourself');
+    }
+
+    // Delete friendship
+    await this._deleteFriendship(userId, friendId);
+    // Clear cache
+    this._clearCache(userId);
+    this._clearCache(friendId);
   }
 
   private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
@@ -121,7 +130,6 @@ export default class FriendService {
   }
 
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
-    // TODO: Implement database fetch
     const friendRequestsRef = db.collection('friend_requests');
     const docSnapshot = await friendRequestsRef.doc(id).get();
 
@@ -147,8 +155,25 @@ export default class FriendService {
     await friendShipRef.add(friendship);
   }
 
-  private async _deleteFriendship(friendship: Friendship): Promise<void> {
+  private async _deleteFriendship(user1Id: string, user2Id: string): Promise<void> {
     // TODO: Implement database delete
+    const friendShipRef = db.collection('friendships');
+    const querySnapshot = await friendShipRef.where('users', 'array-contains', user1Id).get();
+
+    const deletePromises: Promise<FirebaseFirestore.WriteResult>[] = [];
+    querySnapshot.forEach(doc => {
+      const data = doc.data();
+      const { users } = data;
+
+      const frienduserId = users.find((friendId: string) => friendId !== user1Id);
+      if (frienduserId === user2Id) {
+        deletePromises.push(doc.ref.delete());
+      }
+    });
+    if (deletePromises.length === 0) {
+      throw new Error(`Friendship between ${user1Id} and ${user2Id} not found`);
+    }
+    await Promise.all(deletePromises);
   }
 
   private async _getUsersByIds(userIds: string[]): Promise<User[]> {

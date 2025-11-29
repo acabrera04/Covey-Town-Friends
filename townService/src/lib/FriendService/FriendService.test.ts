@@ -477,3 +477,196 @@ describe('friendFuncs.acceptFriendRequest', () => {
     errorSpy.mockRestore();
   });
 });
+
+describe('friendFuncs.removeFriend', () => {
+  const userID = 'user123';
+  const friendID = 'friend456';
+
+  let friendFuncs: FriendService;
+  let mockDocRef: { delete: jest.Mock };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    FriendService.clearCacheForTests();
+
+    friendFuncs = new FriendService();
+
+    // Setup mock doc ref with delete
+    mockDocRef = { delete: jest.fn().mockResolvedValue(undefined) };
+
+    mockCollection.mockReturnValue({
+      doc: mockDoc,
+      add: mockAdd,
+      where: mockWhere,
+      get: mockGet,
+    });
+    mockWhere.mockReturnValue({ where: mockWhere, get: mockGet });
+  });
+
+  it('successfully removes a friendship between two users', async () => {
+    // Mock finding the friendship document
+    const mockDocs = [
+      {
+        data: () => ({ users: [userID, friendID] }),
+        ref: mockDocRef,
+      },
+    ];
+    mockGet.mockResolvedValueOnce({
+      forEach: (cb: (doc: { data: () => { users: string[] }; ref: typeof mockDocRef }) => void) =>
+        mockDocs.forEach(cb),
+    });
+
+    await friendFuncs.removeFriend(userID, friendID);
+
+    // Verify we queried friendships collection
+    expect(mockCollection).toHaveBeenCalledWith('friendships');
+    expect(mockWhere).toHaveBeenCalledWith('users', 'array-contains', userID);
+
+    // Verify the friendship document was deleted
+    expect(mockDocRef.delete).toHaveBeenCalled();
+  });
+
+  it('throws error when trying to remove yourself', async () => {
+    await expect(friendFuncs.removeFriend(userID, userID)).rejects.toThrow(
+      'Cannot remove yourself',
+    );
+
+    // Verify no database operations were performed
+    expect(mockCollection).not.toHaveBeenCalled();
+  });
+
+  it('throws error when friendship does not exist', async () => {
+    // Mock empty query result (no friendship found)
+    mockGet.mockResolvedValueOnce({
+      forEach: jest.fn(),
+    });
+
+    await expect(friendFuncs.removeFriend(userID, friendID)).rejects.toThrow(
+      `Friendship between ${userID} and ${friendID} not found`,
+    );
+  });
+
+  it('only deletes friendship with the correct friend (not other friendships)', async () => {
+    const otherFriendID = 'otherFriend789';
+    const otherDocRef = { delete: jest.fn().mockResolvedValue(undefined) };
+
+    // Mock finding multiple friendship documents, only one matches
+    const mockDocs = [
+      {
+        data: () => ({ users: [userID, otherFriendID] }), // Different friend
+        ref: otherDocRef,
+      },
+      {
+        data: () => ({ users: [userID, friendID] }), // Target friend
+        ref: mockDocRef,
+      },
+    ];
+    mockGet.mockResolvedValueOnce({
+      forEach: (
+        cb: (doc: { data: () => { users: string[] }; ref: { delete: jest.Mock } }) => void,
+      ) => mockDocs.forEach(cb),
+    });
+
+    await friendFuncs.removeFriend(userID, friendID);
+
+    // Verify only the correct friendship was deleted
+    expect(mockDocRef.delete).toHaveBeenCalled();
+    expect(otherDocRef.delete).not.toHaveBeenCalled();
+  });
+
+  it('clears cache for both users after removing friendship', async () => {
+    // Setup initial friendship
+    const mockFriendDocs = [{ data: () => ({ users: [userID, friendID] }) }];
+    mockGet.mockResolvedValue({
+      forEach: (cb: (doc: { data: () => { users: string[] } }) => void) =>
+        mockFriendDocs.forEach(cb),
+    });
+
+    const extendedFriendFuncs = friendFuncs as unknown as {
+      _getUsersByIds: (ids: string[]) => Promise<User[]>;
+    };
+    extendedFriendFuncs._getUsersByIds = jest
+      .fn()
+      .mockImplementation(async (ids: string[]) =>
+        ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+      );
+
+    // Populate cache for both users
+    await friendFuncs.getFriends(userID);
+    await friendFuncs.getFriends(friendID);
+    const initialGetCallCount = mockGet.mock.calls.length;
+
+    // Mock for removeFriend - finding the friendship to delete
+    const mockDocsWithRef = [
+      {
+        data: () => ({ users: [userID, friendID] }),
+        ref: mockDocRef,
+      },
+    ];
+    mockGet.mockResolvedValueOnce({
+      forEach: (cb: (doc: { data: () => { users: string[] }; ref: typeof mockDocRef }) => void) =>
+        mockDocsWithRef.forEach(cb),
+    });
+
+    // Remove friendship (should clear cache)
+    await friendFuncs.removeFriend(userID, friendID);
+
+    // Reset mock for getFriends calls
+    mockGet.mockResolvedValue({
+      forEach: (cb: (doc: { data: () => { users: string[] } }) => void) =>
+        mockFriendDocs.forEach(cb),
+    });
+
+    // Fetch friends again - should query DB since cache was cleared
+    await friendFuncs.getFriends(userID);
+    await friendFuncs.getFriends(friendID);
+
+    // Verify cache was cleared by checking that get() was called again
+    expect(mockGet.mock.calls.length).toBeGreaterThan(initialGetCallCount);
+  });
+
+  it('handles database errors during friendship query', async () => {
+    mockGet.mockRejectedValueOnce(new Error('Database query failed'));
+
+    await expect(friendFuncs.removeFriend(userID, friendID)).rejects.toThrow(
+      'Database query failed',
+    );
+  });
+
+  it('handles database errors during friendship deletion', async () => {
+    mockDocRef.delete.mockRejectedValueOnce(new Error('Failed to delete friendship'));
+
+    const mockDocs = [
+      {
+        data: () => ({ users: [userID, friendID] }),
+        ref: mockDocRef,
+      },
+    ];
+    mockGet.mockResolvedValueOnce({
+      forEach: (cb: (doc: { data: () => { users: string[] }; ref: typeof mockDocRef }) => void) =>
+        mockDocs.forEach(cb),
+    });
+
+    await expect(friendFuncs.removeFriend(userID, friendID)).rejects.toThrow(
+      'Failed to delete friendship',
+    );
+  });
+
+  it('works regardless of user order in the friendship document', async () => {
+    // Friendship stored with friendID first, userID second
+    const mockDocs = [
+      {
+        data: () => ({ users: [friendID, userID] }),
+        ref: mockDocRef,
+      },
+    ];
+    mockGet.mockResolvedValueOnce({
+      forEach: (cb: (doc: { data: () => { users: string[] }; ref: typeof mockDocRef }) => void) =>
+        mockDocs.forEach(cb),
+    });
+
+    await friendFuncs.removeFriend(userID, friendID);
+
+    expect(mockDocRef.delete).toHaveBeenCalled();
+  });
+});
