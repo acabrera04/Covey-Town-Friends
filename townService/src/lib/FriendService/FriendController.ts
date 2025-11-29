@@ -31,6 +31,16 @@ export class FriendController extends Controller {
     return result.toJSON();
   }
 
+  @Post('requests/{requestId}/reject')
+  public async rejectFriendRequest(@Path() requestId: string): Promise<void> {
+    await this._friendService.rejectFriendRequest(requestId);
+  }
+
+  @Post('requests/{requestId}/cancel')
+  public async cancelFriendRequest(@Path() requestId: string): Promise<void> {
+    await this._friendService.cancelFriendRequest(requestId);
+  }
+
   @Get('{userId}')
   public async getFriends(@Path() userId: string): Promise<UserSerialized[]> {
     const friends = await this._friendService.getFriends(userId);
