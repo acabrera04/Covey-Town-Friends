@@ -1,6 +1,3 @@
-// TODO: Implement class methods and remove this linter bypass
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import { LocalList } from 'twilio/lib/rest/api/v2010/account/availablePhoneNumber/local';
 import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
