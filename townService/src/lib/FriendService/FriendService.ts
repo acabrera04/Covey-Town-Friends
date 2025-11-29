@@ -3,11 +3,11 @@
 import { FriendRequest } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { db } from '../../lib/firebase';
+import admin from '../FirebaseAdmin';
+import { logError } from '../../Utils';
 
 // Service class to manage friend operations
-export class FriendService {
+export default class FriendService {
   async sendFriendRequest(senderId: string, receiverId: string): Promise<FriendRequest> {
     // TODO: Validate users exist
 
@@ -29,49 +29,76 @@ export class FriendService {
   async acceptFriendRequest(requestId: string): Promise<Friendship> {
     const request = await this._getFriendRequest(requestId);
 
-    request.accept();
-    await this._updateFriendRequest(request);
-
     // Create friendship
     const friendship = new Friendship(request.senderId, request.receiverId);
     await this._saveFriendship(friendship);
     await this._deleteFriendRequest(request);
+
+    // Clear friendship cache for these users
+    this._clearCache(request.senderId);
+    this._clearCache(request.receiverId);
+
     return friendship;
   }
 
   async rejectFriendRequest(requestId: string) {
     // TODO: Implement me
-    return;
   }
 
   async cancelFriendRequest(requestId: string) {
     // TODO: Implement me
-    return;
+  }
+
+  async removeFriend(userId: string, friendId: string) {
+    // TODO: Implement me
+  }
+
+  private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
+
+  private static readonly _cacheTtl = 300 * 1000; // 5 minutes - TODO: tune this later
+
+  // Clear the friends list cache for a specific user
+  private _clearCache(userId: string) {
+    FriendService._friendsCache.delete(userId);
+  }
+
+  // Clear the entire cache (workaround for unit testing)
+  static clearCacheForTests() {
+    FriendService._friendsCache.clear();
   }
 
   // Get all friends for a user
   async getFriends(userId: string): Promise<User[]> {
+    const now = Date.now();
+    const cached = FriendService._friendsCache.get(userId);
+
+    if (cached && now - cached.timestamp < FriendService._cacheTtl) {
+      return cached.data;
+    }
+
     const friendIdList: string[] = [];
     try {
-      const friendshipsRef = collection(db, 'friendships');
+      const db = admin.firestore();
+      const friendshipsRef = db.collection('friendships');
 
       // create query where the provided userId is in one of the pairs
-      const q = query(friendshipsRef, where('users', 'array-contains', userId));
-      const querySnapshot = await getDocs(q);
+      const querySnapshot = await friendshipsRef.where('users', 'array-contains', userId).get();
 
       querySnapshot.forEach(doc => {
         const data = doc.data();
-        const users: string[] = data.users;
+        const { users } = data;
 
         // get friend userIds from the userId pairs, add to array
-        const frienduserId = users.find(friendId => friendId !== userId);
+        const frienduserId = users.find((friendId: string) => friendId !== userId);
         if (frienduserId) {
           friendIdList.push(frienduserId);
         }
       });
-      return await this._getUsersByIds(friendIdList);
+      const friends = await this._getUsersByIds(friendIdList);
+      FriendService._friendsCache.set(userId, { timestamp: now, data: friends });
+      return friends;
     } catch (error) {
-      console.error('Error fetching friendships:', error);
+      logError(error);
       return [];
     }
   }
@@ -93,7 +120,7 @@ export class FriendService {
 
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
     // TODO: Implement database fetch
-    throw new Error('Not implemented');
+    return new FriendRequest('senderId', 'receiverId');
   }
 
   private async _deleteFriendRequest(request: FriendRequest): Promise<void> {
@@ -104,24 +131,30 @@ export class FriendService {
     // TODO: Implement database save
   }
 
-  private async _getFriendshipsForUser(userId: string): Promise<Friendship[]> {
-    // TODO: Implement database query
-    return [];
+  private async _deleteFriendship(friendship: Friendship): Promise<void> {
+    // TODO: Implement database delete
   }
 
   private async _getUsersByIds(userIds: string[]): Promise<User[]> {
     if (!userIds || userIds.length === 0) return [];
 
     try {
-      const usersCollectionRef = collection(db, 'users');
+      const db = admin.firestore();
+      const usersCollectionRef = db.collection('users');
       const usersById = new Map<string, User>();
 
       // Firestore 'in' queries are limited to 10 items, so process ids in chunks of 10
+      const promises = [];
       for (let startIndex = 0; startIndex < userIds.length; startIndex += 10) {
         const idBatch = userIds.slice(startIndex, startIndex + 10);
-        const usersQuery = query(usersCollectionRef, where('__name__', 'in', idBatch));
-        const querySnapshot = await getDocs(usersQuery);
+        promises.push(
+          usersCollectionRef.where(admin.firestore.FieldPath.documentId(), 'in', idBatch).get(),
+        );
+      }
 
+      const querySnapshots = await Promise.all(promises);
+
+      querySnapshots.forEach(querySnapshot => {
         querySnapshot.forEach(userDoc => {
           const userData = userDoc.data();
 
@@ -136,12 +169,12 @@ export class FriendService {
 
           usersById.set(userDoc.id, userRecord);
         });
-      }
+      });
 
       // Return users in the same order as requested, omitting any missing users
       return userIds.map(id => usersById.get(id)).filter((u): u is User => !!u);
     } catch (err) {
-      console.error('Error fetching users by ids:', err);
+      logError(err);
       return [];
     }
   }

@@ -10,7 +10,7 @@ import ConversationArea from '../components/Town/interactables/ConversationArea'
 import GameArea from '../components/Town/interactables/GameArea';
 import ViewingArea from '../components/Town/interactables/ViewingArea';
 import { LoginController } from '../contexts/LoginControllerContext';
-import { TownsService, TownsServiceClient } from '../generated/client';
+import { FriendsService, TownsService, TownsServiceClient } from '../generated/client';
 import useTownController from '../hooks/useTownController';
 import {
   ChatMessage,
@@ -136,6 +136,11 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
   private _townsService: TownsService;
 
   /**
+   * The REST API client to access the friendsService
+   */
+  private _friendsService: FriendsService;
+
+  /**
    * The login controller is used by the frontend application to manage logging in to a town,
    * and is also used to log out of a town.
    */
@@ -230,7 +235,9 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
     const url = process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL;
     assert(url);
     this._socket = io(url, { auth: { userName, townID } });
-    this._townsService = new TownsServiceClient({ BASE: url }).towns;
+    const townsServiceClient = new TownsServiceClient({ BASE: url });
+    this._townsService = townsServiceClient.towns;
+    this._friendsService = townsServiceClient.friends;
     this.registerSocketListeners();
   }
 
@@ -583,6 +590,57 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
    */
   async createViewingArea(newArea: Omit<ViewingAreaModel, 'type'>) {
     await this._townsService.createViewingArea(this.townID, this.sessionToken, newArea);
+  }
+
+  /**
+   * Send a friend request to another user
+   * @param receiverId The ID of the user to send the request to
+   */
+  async sendFriendRequest(receiverId: string) {
+    const senderId = this.userID; // Using userID from the authenticated session
+    await this._friendsService.sendFriendRequest({
+      senderId,
+      receiverId,
+    });
+  }
+
+  /**
+   * Cancel a friend request
+   * @param requestId The ID of the friend request to cancel
+   */
+  async cancelFriendRequest(requestId: string) {
+    await this._friendsService.cancelFriendRequest(requestId);
+  }
+
+  /**
+   * Unfriend a user
+   * @param friendId The ID of the friend to remove
+   */
+  async removeFriend(friendId: string) {
+    await this._friendsService.removeFriend(this.userID, friendId);
+  }
+
+  /**
+   * Accept a friend request
+   * @param requestId The ID of the friend request to accept
+   */
+  async acceptFriendRequest(requestId: string) {
+    await this._friendsService.acceptFriendRequest(requestId);
+  }
+
+  /**
+   * Reject a friend request
+   * @param requestId The ID of the friend request to reject
+   */
+  async rejectFriendRequest(requestId: string) {
+    await this._friendsService.rejectFriendRequest(requestId);
+  }
+
+  /**
+   * Get the list of friends for the current user
+   */
+  async getFriends() {
+    return this._friendsService.getFriends(this.userID);
   }
 
   /**

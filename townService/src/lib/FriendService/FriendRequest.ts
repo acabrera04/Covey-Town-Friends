@@ -1,5 +1,3 @@
-import { FriendService } from './FriendService';
-
 export interface FriendRequestSerialized {
   senderId: string;
   receiverId: string;
@@ -24,34 +22,8 @@ export class FriendRequest {
     this.createdAt = createdAt || new Date();
   }
 
-  friendService = new FriendService();
-
-  // Accept the friend request
-  accept(): void {
-    if (this.id == undefined) {
-      throw new Error('Friend Request ID is undefined');
-    }
-    this.friendService.acceptFriendRequest(this.id);
-  }
-
-  // Reject the friend request
-  reject(): void {
-    if (this.id == undefined) {
-      throw new Error('Friend Request ID is undefined');
-    }
-    this.friendService.rejectFriendRequest(this.id);
-  }
-
-  // Cancel the friend request (by sender)
-  cancel(): void {
-    if (this.id == undefined) {
-      throw new Error('Friend Request ID is undefined');
-    }
-    this.friendService.cancelFriendRequest(this.id);
-  }
-
   toJSON(): FriendRequestSerialized {
-    if (this.id == undefined) {
+    if (this.id === undefined) {
       throw new Error('Friend Request ID is undefined');
     }
     return {

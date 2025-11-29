@@ -4,7 +4,6 @@ import '@testing-library/jest-dom';
 import { ChakraProvider, UseDisclosureReturn } from '@chakra-ui/react';
 import { mock } from 'jest-mock-extended';
 import Login from './Login';
-import { clear } from 'console';
 
 const mockToast = jest.fn();
 const mockUseDisclosure = mock<UseDisclosureReturn>();
