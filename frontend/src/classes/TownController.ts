@@ -605,11 +605,35 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
   }
 
   /**
+   * Cancel a friend request
+   * @param requestId The ID of the friend request to cancel
+   */
+  async cancelFriendRequest(requestId: string) {
+    await this._friendsService.cancelFriendRequest(requestId);
+  }
+
+  /**
+   * Unfriend a user
+   * @param friendId The ID of the friend to remove
+   */
+  async removeFriend(friendId: string) {
+    await this._friendsService.removeFriend(this.userID, friendId);
+  }
+
+  /**
    * Accept a friend request
    * @param requestId The ID of the friend request to accept
    */
   async acceptFriendRequest(requestId: string) {
     await this._friendsService.acceptFriendRequest(requestId);
+  }
+
+  /**
+   * Reject a friend request
+   * @param requestId The ID of the friend request to reject
+   */
+  async rejectFriendRequest(requestId: string) {
+    await this._friendsService.rejectFriendRequest(requestId);
   }
 
   /**

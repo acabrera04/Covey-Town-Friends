@@ -50,6 +50,10 @@ export default class FriendService {
     // TODO: Implement me
   }
 
+  async removeFriend(userId: string, friendId: string) {
+    // TODO: Implement me
+  }
+
   private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
 
   private static readonly _cacheTtl = 300 * 1000; // 5 minutes - TODO: tune this later
@@ -141,9 +145,10 @@ export default class FriendService {
   private async _saveFriendship(friendship: Friendship): Promise<void> {
     const friendShipRef = db.collection('friendships');
     await friendShipRef.add(friendship);
-    // Invalidate the friends list cache for both users
-    this._clearCache(friendship.users[0]);
-    this._clearCache(friendship.users[1]);
+  }
+
+  private async _deleteFriendship(friendship: Friendship): Promise<void> {
+    // TODO: Implement database delete
   }
 
   private async _getUsersByIds(userIds: string[]): Promise<User[]> {
