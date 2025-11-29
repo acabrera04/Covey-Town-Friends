@@ -613,6 +613,14 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
   }
 
   /**
+   * Unfriend a user
+   * @param friendId The ID of the friend to remove
+   */
+  async removeFriend(friendId: string) {
+    await this._friendsService.removeFriend(this.userID, friendId);
+  }
+
+  /**
    * Accept a friend request
    * @param requestId The ID of the friend request to accept
    */
