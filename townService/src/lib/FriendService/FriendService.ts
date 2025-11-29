@@ -125,10 +125,6 @@ export default class FriendService {
 
   private async _saveFriendship(friendship: Friendship): Promise<void> {
     // TODO: Implement database save
-
-    // Invalidate the friends list cache for both users
-    this._clearCache(friendship.users[0]);
-    this._clearCache(friendship.users[1]);
   }
 
   private async _getUsersByIds(userIds: string[]): Promise<User[]> {
