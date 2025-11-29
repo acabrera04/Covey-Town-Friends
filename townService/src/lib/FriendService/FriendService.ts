@@ -1,4 +1,4 @@
-import { FriendRequest } from './FriendRequest';
+import { FriendRequest, FriendRequestStatus } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
 import admin, { db } from '../FirebaseAdmin';
@@ -15,7 +15,7 @@ export default class FriendService {
 
     // TODO: Check for existing friendship or pending request
 
-    const request = new FriendRequest(senderId, receiverId, 'pending');
+    const request = new FriendRequest(senderId, receiverId, FriendRequestStatus.PENDING);
 
     // Save to database
     await this._saveFriendRequest(request);

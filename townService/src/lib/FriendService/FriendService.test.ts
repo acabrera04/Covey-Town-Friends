@@ -1,5 +1,5 @@
 import FriendService from './FriendService';
-import { FriendRequest } from './FriendRequest';
+import { FriendRequest, FriendRequestStatus } from './FriendRequest';
 import User from '../User';
 import { Friendship } from './Friendship';
 
@@ -239,7 +239,7 @@ describe('friendFuncs.getFriends', () => {
       // mock _getFriendRequest to return a request involving mockUID so cache is cleared
       extendedFriendFuncs._getFriendRequest = jest
         .fn()
-        .mockResolvedValue(new FriendRequest(mockUID, 'friendB', 'pending'));
+        .mockResolvedValue(new FriendRequest(mockUID, 'friendB', FriendRequestStatus.PENDING));
       // mock _saveFriendship and _deleteFriendRequest to avoid db calls
       extendedFriendFuncs._saveFriendship = jest.fn().mockResolvedValue(undefined);
       extendedFriendFuncs._deleteFriendRequest = jest.fn().mockResolvedValue(undefined);

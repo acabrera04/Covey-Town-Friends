@@ -1,7 +1,14 @@
+export enum FriendRequestStatus {
+  PENDING = 'pending',
+  ACCEPTED = 'accepted',
+  REJECTED = 'rejected',
+  CANCELlED = 'cancelled',
+}
+
 export interface FriendRequestSerialized {
   senderId: string;
   receiverId: string;
-  status: string;
+  status: FriendRequestStatus;
   createdAt: string;
   id: string;
 }
@@ -14,11 +21,17 @@ export class FriendRequest {
 
   receiverId: string;
 
-  status: string;
+  status: FriendRequestStatus;
 
   createdAt: Date;
 
-  constructor(senderId: string, receiverId: string, status: string, createdAt?: Date, id?: string) {
+  constructor(
+    senderId: string,
+    receiverId: string,
+    status: FriendRequestStatus,
+    createdAt?: Date,
+    id?: string,
+  ) {
     this.id = id || undefined;
     this.senderId = senderId;
     this.receiverId = receiverId;
