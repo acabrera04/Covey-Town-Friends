@@ -1,4 +1,4 @@
-import { updateProfile, UserCredential } from 'firebase/auth';
+import { updateProfile } from 'firebase/auth';
 import { doc, runTransaction, Transaction } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 

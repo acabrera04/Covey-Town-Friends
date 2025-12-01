@@ -27,8 +27,6 @@ import {
   deleteUser,
 } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
-import { db } from '../../lib/firebase';
-import { doc, runTransaction } from 'firebase/firestore';
 import User from '../../classes/User';
 
 export default function Login(): JSX.Element {
