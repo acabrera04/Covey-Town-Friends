@@ -136,7 +136,7 @@ export default class TownGameScene extends Phaser.Scene {
   }
 
   updatePlayers(players: PlayerController[]) {
-    //Make sure that each player has sprites
+    // Make sure that each player has sprites
     players.map(eachPlayer => this.createPlayerSprites(eachPlayer));
 
     // Remove disconnected players from board
@@ -515,13 +515,12 @@ export default class TownGameScene extends Phaser.Scene {
     this.coveyTownController.addListener('playersChanged', players => this.updatePlayers(players));
   }
 
-  async createPlayerSprites(player: PlayerController) {
+  createPlayerSprites(player: PlayerController) {
     if (!player.gameObjects) {
       const sprite = this.physics.add
         .sprite(player.location.x, player.location.y, 'atlas', 'misa-front')
         .setSize(30, 40)
         .setOffset(0, 24);
-      const friends = (await this.coveyTownController.getFriends()).map(f => f.displayName);
       const label = this.add.text(
         player.location.x,
         player.location.y - 20,
@@ -532,7 +531,7 @@ export default class TownGameScene extends Phaser.Scene {
           color: '#000000',
           // padding: {x: 20, y: 10},
           // Setting friend username background to green for now, can modify for additional effects later
-          backgroundColor: friends.includes(player.userName) ? '#7fff7f' : '#ffffff',
+          backgroundColor: '#ffffff',
         },
       );
       player.gameObjects = {
@@ -541,6 +540,15 @@ export default class TownGameScene extends Phaser.Scene {
         locationManagedByGameScene: false,
       };
       this._collidingLayers.forEach(layer => this.physics.add.collider(sprite, layer));
+
+      // This avoids making the game scene dependent on the friends to be loaded
+      // If the friends are not loaded, the game scene will still work, we just wont have the visual indicator
+      this.coveyTownController.getFriends().then(friends => {
+        const userNames = friends.map(f => f.displayName);
+        if (userNames.includes(player.userName)) {
+          label.setBackgroundColor('#7fff7f');
+        }
+      });
     }
   }
 
