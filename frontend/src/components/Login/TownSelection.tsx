@@ -503,13 +503,17 @@ export default function TownSelection(): JSX.Element {
                           <Box whiteSpace='pre-line'>{friendList.join('\n')}</Box>
                         </Td>
                         <Td role='cell'>
-                          {town.currentOccupancy}/{town.maximumOccupancy}
-                          <Button
-                            onClick={() => handleJoin(town.townID)}
-                            disabled={town.currentOccupancy >= town.maximumOccupancy || isJoining}
-                            isLoading={isJoining}>
-                            Connect
-                          </Button>
+                          <Flex align='center' gap={4}>
+                            <Box>
+                              {town.currentOccupancy}/{town.maximumOccupancy}
+                            </Box>
+                            <Button
+                              onClick={() => handleJoin(town.townID)}
+                              disabled={town.currentOccupancy >= town.maximumOccupancy || isJoining}
+                              isLoading={isJoining}>
+                              Connect
+                            </Button>
+                          </Flex>
                         </Td>
                       </Tr>
                     );
