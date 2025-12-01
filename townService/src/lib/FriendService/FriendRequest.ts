@@ -2,7 +2,7 @@ export enum FriendRequestStatus {
   PENDING = 'pending',
   ACCEPTED = 'accepted',
   REJECTED = 'rejected',
-  CANCELlED = 'cancelled',
+  CANCELLED = 'cancelled',
 }
 
 export interface FriendRequestSerialized {
