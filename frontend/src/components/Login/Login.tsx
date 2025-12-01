@@ -52,7 +52,15 @@ export default function Login(): JSX.Element {
     return () => unsubscribe();
   });
 
-  if (isLoggedIn) return <></>;
+  if (isLoggedIn)
+    return (
+      <>
+        <Modal isOpen={showDisplayNameSelection} onClose={() => {}} size='xl'>
+          <ModalOverlay />
+          <ModalContent>Test!</ModalContent>
+        </Modal>
+      </>
+    );
 
   const clear = () => {
     setUserEmail('');
@@ -82,13 +90,12 @@ export default function Login(): JSX.Element {
         if (!googleDisplayName) {
           throw new Error('Unable to retrieve display name from Google Auth');
         }
-        // TODO: The errors thrown by these methods don't "come back up the stack" to be caught here, have to look into how this is supposed to work and possibly just have them return false values instead.
-        User.validateUsername(googleDisplayName, googleUserId);
-        User.reserveUsername(googleDisplayName, googleUserId);
+        if (await User.validateUsername(googleDisplayName, googleUserId))
+          await User.reserveUsername(googleDisplayName, googleUserId);
       } catch (err) {
         // TODO: If google displayName is invalid, show new modal allowing user to choose a displayname
         setShowDisplayNameSelection(true);
-        console.log('mom look I caught an error');
+        console.log(`Invalid username: ${googleDisplayName}`);
       }
       toast({
         title: 'Login successful',
@@ -125,7 +132,7 @@ export default function Login(): JSX.Element {
   };
 
   const handleEmailSignup = async () => {
-    let createdAuthUser: Awaited<ReturnType<typeof createUserWithEmailAndPassword>> | null = null;
+    let newAuthUser: Awaited<ReturnType<typeof createUserWithEmailAndPassword>> | null = null;
     try {
       if (userPassword != userConfirmPassword) {
         toast({
@@ -136,29 +143,11 @@ export default function Login(): JSX.Element {
         return;
       }
       setLoading(true);
-      createdAuthUser = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
-      const createdUserUID = createdAuthUser.user.uid;
+      newAuthUser = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
+      const newUserUID = newAuthUser.user.uid;
       const canonicalUsername = userName.trim();
 
-      // Use a transaction to ensure uniqueness of the username document.
-      // 'usernames' collection holds docs with id == canonicalUsername
-      User.validateUsername(canonicalUsername.toLowerCase());
-
-      // Update the displayName once username is successfully claimed.
-      if (auth.currentUser) {
-        await updateProfile(auth.currentUser, { displayName: canonicalUsername });
-      }
-
-      await runTransaction(db, async transaction => {
-        const usernameRef = doc(db, 'usernames', canonicalUsername.toLowerCase());
-        // If available, create the claim document atomically within transaction.
-        transaction.set(usernameRef, {
-          uid: createdUserUID,
-          email: userEmail,
-          username: canonicalUsername.toLowerCase(),
-          createdAt: Date.now(),
-        });
-      });
+      User.updateUsername(canonicalUsername, newUserUID);
       toast({
         title: 'Signup successful',
         description: `Welcome!`,
@@ -168,13 +157,13 @@ export default function Login(): JSX.Element {
     } catch (err) {
       let errorMessage;
       // Rollback auth user if username claim failed or other errors occurred after creation.
-      if (createdAuthUser) {
+      if (newAuthUser) {
         // Only delete if we know the failure was due to username claim or subsequent steps.
         if (
           err instanceof Error &&
           (err.message.includes('Username already taken') || err.message.includes('transaction'))
         ) {
-          await deleteUser(createdAuthUser.user);
+          await deleteUser(newAuthUser.user);
         }
       }
       if (err instanceof Error && err.message === 'Firebase: Error (auth/email-already-in-use).') {
@@ -250,9 +239,7 @@ export default function Login(): JSX.Element {
           Login
         </Button>
       </Flex>
-      <Modal isOpen={showDisplayNameSelection} onClose={clearAndClose} size='lg'>
-        Test!
-      </Modal>
+
       <Modal isOpen={isOpen} onClose={clearAndClose} size='xl'>
         <ModalOverlay />
         <ModalContent>

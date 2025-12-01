@@ -147,13 +147,7 @@ export default function TownSelection(): JSX.Element {
   const handleUpdateUsername = async () => {
     setUpdateUserName(updateUserName.trim());
     try {
-      if (auth.currentUser?.uid == null) {
-        throw new Error('Unable to get currentUser UID');
-      }
-      User.validateUsername(updateUserName, auth.currentUser.uid);
-      if (auth.currentUser) {
-        await updateProfile(auth.currentUser, { displayName: updateUserName });
-      }
+      await User.updateUsername(updateUserName, auth.currentUser);
       setUserName(updateUserName);
     } catch (err) {
       toast({

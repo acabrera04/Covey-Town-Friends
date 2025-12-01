@@ -1,3 +1,4 @@
+import { updateProfile, UserCredential } from 'firebase/auth';
 import { doc, runTransaction, Transaction } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
@@ -141,6 +142,7 @@ export default class User {
     await runTransaction(db, async transaction => {
       await this._checkUserNameAvailability(transaction, username, userId);
     });
+    return true;
   }
 
   static async reserveUsername(username: string, userId: string) {
@@ -148,5 +150,19 @@ export default class User {
       const usernameRef = await this._checkUserNameAvailability(transaction, username, userId);
       transaction.set(usernameRef, { userId: userId });
     });
+  }
+
+  // TODO: Fix this phony type checking workaround for currentUser
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  static async updateUsername(newUsername: string, currentUser: any) {
+    newUsername = newUsername.trim();
+    if (currentUser.uid == null) {
+      throw new Error('Unable to get currentUser UID');
+    }
+    this.validateUsername(newUsername, currentUser.uid);
+    this.reserveUsername(newUsername, currentUser.uid);
+    if (currentUser) {
+      await updateProfile(currentUser, { displayName: newUsername });
+    }
   }
 }
