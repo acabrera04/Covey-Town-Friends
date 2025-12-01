@@ -9,6 +9,7 @@ import ConversationArea from './interactables/ConversationArea';
 import GameArea from './interactables/GameArea';
 import Transporter from './interactables/Transporter';
 import ViewingArea from './interactables/ViewingArea';
+import { UserSerialized } from '../../generated/client';
 
 // Still not sure what the right type is here... "Interactable" doesn't do it
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -515,12 +516,13 @@ export default class TownGameScene extends Phaser.Scene {
     this.coveyTownController.addListener('playersChanged', players => this.updatePlayers(players));
   }
 
-  createPlayerSprites(player: PlayerController) {
+  async createPlayerSprites(player: PlayerController) {
     if (!player.gameObjects) {
       const sprite = this.physics.add
         .sprite(player.location.x, player.location.y, 'atlas', 'misa-front')
         .setSize(30, 40)
         .setOffset(0, 24);
+      const friends = (await this.coveyTownController.getFriends()).map(f => f.displayName);
       const label = this.add.text(
         player.location.x,
         player.location.y - 20,
@@ -531,7 +533,7 @@ export default class TownGameScene extends Phaser.Scene {
           color: '#000000',
           // padding: {x: 20, y: 10},
           // Setting friend username background to green for now, can modify for additional effects later
-          backgroundColor: '#ffffff',
+          backgroundColor: friends.includes(player.userName) ? '#7fff7f' : '#ffffff',
         },
       );
       player.gameObjects = {
