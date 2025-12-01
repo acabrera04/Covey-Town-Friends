@@ -1,10 +1,10 @@
 import admin from 'firebase-admin';
-import { createRequire } from 'module';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 
 // google recommends using require for service account key, but townService was crashing
-// used this workaround to fix the issue
-const require = createRequire(import.meta.url);
-const serviceAccount = require('../../serviceAccountKey.json');
+// or jest did not like the require statement used this workaround to fix the issue
+const serviceAccount = JSON.parse(readFileSync(resolve('serviceAccountKey.json'), 'utf-8'));
 
 if (!admin.apps.length) {
   admin.initializeApp({
