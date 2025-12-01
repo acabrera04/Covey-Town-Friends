@@ -158,14 +158,14 @@ export default class FriendService {
         querySnapshot.forEach(userDoc => {
           const userData = userDoc.data();
 
-          const userRecord = {
-            id: userDoc.id,
-            createdAt: userData.createdAt ?? null,
-            displayName: userData.displayName ?? '',
-            email: userData.email ?? '',
-            lastLoginAt: userData.lastLoginAt ?? null,
-            photoURL: userData.photoURL ?? '',
-          } as unknown as User;
+          const userRecord = new User(
+            userData.email ?? '',
+            userData.displayName ?? '',
+            userData.createdAt.toDate() ?? undefined,
+            userData.lastLoginAt.toDate() ?? undefined,
+            userData.photoURL ?? '',
+            userDoc.id,
+          );
 
           usersById.set(userDoc.id, userRecord);
         });
