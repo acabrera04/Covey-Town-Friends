@@ -156,7 +156,6 @@ export default class FriendService {
   }
 
   private async _deleteFriendship(user1Id: string, user2Id: string): Promise<void> {
-    // TODO: Implement database delete
     const friendShipRef = db.collection('friendships');
     const querySnapshot = await friendShipRef.where('users', 'array-contains', user1Id).get();
 
