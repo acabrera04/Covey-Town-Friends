@@ -11,15 +11,20 @@ process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL = 'testing';
 const mockSetTownController = jest.fn();
 const mockListTowns = jest.fn();
 const mockCreateTown = jest.fn();
+const mockGetFriends = jest.fn();
+const mockLoginController = {
+  setTownController: mockSetTownController,
+  townsService: {
+    listTowns: mockListTowns,
+    createTown: mockCreateTown,
+  },
+  friendsService: {
+    getFriends: mockGetFriends,
+  },
+};
 jest.mock('../../hooks/useLoginController', () => ({
   __esModule: true,
-  default: () => ({
-    setTownController: mockSetTownController,
-    townsService: {
-      listTowns: mockListTowns,
-      createTown: mockCreateTown,
-    },
-  }),
+  default: () => mockLoginController,
 }));
 
 // Mock Video Context
@@ -110,6 +115,7 @@ describe('TownSelection', () => {
     ]);
 
     mockCreateTown.mockResolvedValue({ townID: 'new-town-id', townUpdatePassword: 'pw' });
+    mockGetFriends.mockResolvedValue([]);
   });
 
   it('renders GuestView when not authenticated', async () => {
@@ -225,5 +231,48 @@ describe('TownSelection', () => {
     expect(mockTownControllerConnect).toHaveBeenCalled();
     expect(mockVideoConnect).toHaveBeenCalledWith('video-token');
     expect(mockSetTownController).toHaveBeenCalled();
+  });
+
+  it('displays friends in the town list', async () => {
+    const fakeUser = {
+      uid: 'user-1',
+      displayName: 'Allen',
+      email: 'allen@example.com',
+      photoURL: 'http://example.com/p.png',
+      getIdToken: jest.fn().mockResolvedValue('id-token'),
+    };
+    mockOnAuthStateChanged.mockImplementation((authObj: unknown, cb: (u: unknown) => void) => {
+      cb(fakeUser as unknown);
+      return jest.fn();
+    });
+    mockGetDoc.mockResolvedValue({ exists: () => false });
+    mockSetDoc.mockResolvedValue(undefined);
+    mockGetFriends.mockResolvedValue([
+      { displayName: 'Friend1', username: 'Friend1' },
+      { displayName: 'Friend2', username: 'Friend2' },
+    ]);
+    mockListTowns.mockResolvedValue([
+      {
+        friendlyName: 'Town With Friends',
+        townID: 'town-friends',
+        currentOccupancy: 5,
+        maximumOccupancy: 10,
+        players: ['Friend1', 'Stranger1', 'Friend2'],
+      },
+    ]);
+
+    renderWithChakra(<TownSelection />);
+
+    // Wait for friends to be fetched
+    await waitFor(() => expect(mockGetFriends).toHaveBeenCalled());
+
+    const rows = await screen.findAllByRole('row');
+    const townRow = rows.find(r => within(r).queryByText('Town With Friends'));
+    if (!townRow) throw new Error('Town row not found');
+
+    const friendsCell = within(townRow).getByText(/Friend1/);
+    expect(friendsCell).toBeInTheDocument();
+    expect(within(townRow).getByText(/Friend2/)).toBeInTheDocument();
+    expect(within(townRow).queryByText(/Stranger1/)).not.toBeInTheDocument();
   });
 });

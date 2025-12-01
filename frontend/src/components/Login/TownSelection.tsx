@@ -360,7 +360,7 @@ export default function TownSelection(): JSX.Element {
             </Button>
           ) : (
             /*
-            We have to statically display content using conditonals. 
+            We have to statically display content using conditonals.
             Previously we used two methods to return seperate html content, however it caused an autofocus bug
             We selectively display content whether a user is logged in or not using firebaseIdToken
             */
@@ -493,17 +493,14 @@ export default function TownSelection(): JSX.Element {
                 </Thead>
                 <Tbody>
                   {currentPublicTowns?.map(town => {
-                    const placeholderFriends = ['acabrera04', 'declanblanc', 'jcg66']; // TODO: Replace with real friends list
-                    var currentPlayers = town.players ?? [];
-                    var friends = currentPlayers.filter(player => placeholderFriends.includes(player));
+                    const currentPlayers = town.players ?? [];
+                    const friendList = currentPlayers.filter(player => friends.includes(player));
                     return (
                       <Tr key={town.townID}>
                         <Td role='cell'>{town.friendlyName}</Td>
                         <Td role='cell'>{town.townID}</Td>
                         <Td role='cell'>
-                          <Box whiteSpace='pre-line'>
-                            {friends.join('\n')}
-                          </Box>
+                          <Box whiteSpace='pre-line'>{friendList.join('\n')}</Box>
                         </Td>
                         <Td role='cell'>
                           {town.currentOccupancy}/{town.maximumOccupancy}
