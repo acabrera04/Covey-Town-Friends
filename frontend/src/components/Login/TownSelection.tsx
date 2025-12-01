@@ -39,8 +39,19 @@ export default function TownSelection(): JSX.Element {
   const [isJoining, setIsJoining] = useState<boolean>(false);
   const [updateUserName, setUpdateUserName] = useState<string>('');
   const loginController = useLoginController();
-  const { setTownController, townsService } = loginController;
+  const { setTownController, townsService, friendsService } = loginController;
   const { connect: videoConnect } = useVideoContext();
+  const [friends, setFriends] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (firebaseIdToken) {
+      friendsService.getFriends(auth.currentUser?.uid || '').then(friendList => {
+        setFriends(friendList.map(f => f.displayName));
+      });
+    } else {
+      setFriends([]);
+    }
+  }, [firebaseIdToken, friendsService]);
 
   const toast = useToast();
 
