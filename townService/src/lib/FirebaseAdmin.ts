@@ -5,5 +5,5 @@ if (!admin.apps.length) {
     credential: admin.credential.applicationDefault(),
   });
 }
-
+export const db = admin.firestore();
 export default admin;
