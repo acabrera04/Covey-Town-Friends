@@ -9,6 +9,12 @@ import {
   FormLabel,
   Heading,
   Input,
+  Modal,
+  ModalBody,
+  ModalContent,
+  ModalFooter,
+  ModalHeader,
+  ModalOverlay,
   Stack,
   Table,
   TableCaption,
@@ -18,6 +24,7 @@ import {
   Thead,
   ToastId,
   Tr,
+  useDisclosure,
   useToast,
 } from '@chakra-ui/react';
 import { Town } from '../../generated/client';
@@ -25,7 +32,7 @@ import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
 import { auth, db } from '../../lib/firebase';
-import { onAuthStateChanged, updateProfile } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 import User from '../../classes/User';
 
@@ -39,6 +46,9 @@ export default function TownSelection(): JSX.Element {
   const [currentPublicTowns, setCurrentPublicTowns] = useState<Town[]>();
   const [isJoining, setIsJoining] = useState<boolean>(false);
   const [updateUserName, setUpdateUserName] = useState<string>('');
+  const [usernameError, setUsernameError] = useState<string | undefined>(undefined);
+  const { isOpen, onOpen, onClose } = useDisclosure();
+
   const loginController = useLoginController();
   const { setTownController, townsService, friendsService } = loginController;
   const { connect: videoConnect } = useVideoContext();
@@ -95,9 +105,21 @@ export default function TownSelection(): JSX.Element {
           Come up with a better solution for a scenario where we're unable to grab username
           Perhaps this can be handled when implementing other login methods?
           */
-          setUserName(user.displayName || '');
-          setUpdateUserName(user.displayName || '');
+          const currentUserName = user.displayName || '';
+          setUserName(currentUserName);
+          setUpdateUserName(currentUserName);
           setFirebaseIdToken(idToken);
+
+          try {
+            console.log('Checking username validity');
+            await User.validateUsername(currentUserName, idToken);
+          } catch (err) {
+            console.log('It appears the username is invalid');
+            if (err instanceof Error) {
+              setUsernameError(err.message);
+              onOpen();
+            }
+          }
         } catch (error) {
           console.error('Error syncing user data:', error);
         }
@@ -109,7 +131,7 @@ export default function TownSelection(): JSX.Element {
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [onOpen]);
 
   const updateTownListings = useCallback(() => {
     townsService.listTowns().then(towns => {
@@ -149,6 +171,7 @@ export default function TownSelection(): JSX.Element {
     try {
       await User.updateUsername(updateUserName, auth.currentUser, userName);
       setUserName(updateUserName);
+      onClose();
     } catch (err) {
       toast({
         title: 'Updating username failed',
@@ -346,6 +369,39 @@ export default function TownSelection(): JSX.Element {
 
   return (
     <>
+      <Modal
+        isOpen={isOpen}
+        onClose={() => {
+          /*This modal should not be closeable*/
+        }}
+        closeOnOverlayClick={false}>
+        <ModalOverlay />
+        <ModalContent>
+          <ModalHeader>Invalid Username</ModalHeader>
+          <ModalBody>
+            <p>
+              {usernameError}
+              <br /> Sorry about that!
+              <br />
+            </p>
+            <br></br>
+            <FormControl>
+              <FormLabel htmlFor='newUsername'>Enter a New Username:</FormLabel>
+              <Input
+                id='newUsername'
+                name='newUsername'
+                value={updateUserName}
+                onChange={event => setUpdateUserName(event.target.value)}
+              />
+            </FormControl>
+          </ModalBody>
+          <ModalFooter>
+            <Button colorScheme='blue' mr={3} onClick={handleUpdateUsername}>
+              Update
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
       <form>
         <Stack>
           {isAuthLoading ? (

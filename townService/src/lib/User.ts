@@ -1,5 +1,5 @@
 import { updateProfile, UserCredential } from 'firebase/auth';
-import { doc, runTransaction, Transaction, deleteDoc } from 'firebase/firestore';
+import { doc, runTransaction, Transaction } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
 // User class representing a user in the system
@@ -153,7 +153,7 @@ export default class User {
       // If an oldUsername is passed, delete its document
       if (oldUsername) {
         const oldUsernameRef = doc(db, 'usernames', oldUsername.toLowerCase());
-        await deleteDoc(oldUsernameRef);
+        transaction.delete(oldUsernameRef);
       }
     });
   }
