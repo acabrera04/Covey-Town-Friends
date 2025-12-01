@@ -19,6 +19,10 @@ export interface Town {
    * The maximum number of players allowed in this town
    */
   maximumOccupancy: number;
+  /**
+   * Players currently in the town
+   */
+  players?: string[];
 }
 
 /**
