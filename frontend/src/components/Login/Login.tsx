@@ -133,6 +133,7 @@ export default function Login(): JSX.Element {
 
   const handleEmailSignup = async () => {
     let newAuthUser: Awaited<ReturnType<typeof createUserWithEmailAndPassword>> | null = null;
+    const canonicalUsername = userName.trim();
     try {
       if (userPassword != userConfirmPassword) {
         toast({
@@ -142,12 +143,15 @@ export default function Login(): JSX.Element {
         });
         return;
       }
+      // Check that the username is valid and not in use.
+      await User.validateUsername(canonicalUsername);
       setLoading(true);
+      // If username is okay, create the account & reserve the username
       newAuthUser = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       const newUserUID = newAuthUser.user.uid;
-      const canonicalUsername = userName.trim();
+      await User.reserveUsername(canonicalUsername, newUserUID);
+      await updateProfile(newAuthUser.user, { displayName: userName });
 
-      User.updateUsername(canonicalUsername, newUserUID);
       toast({
         title: 'Signup successful',
         description: `Welcome!`,
@@ -158,13 +162,7 @@ export default function Login(): JSX.Element {
       let errorMessage;
       // Rollback auth user if username claim failed or other errors occurred after creation.
       if (newAuthUser) {
-        // Only delete if we know the failure was due to username claim or subsequent steps.
-        if (
-          err instanceof Error &&
-          (err.message.includes('Username already taken') || err.message.includes('transaction'))
-        ) {
-          await deleteUser(newAuthUser.user);
-        }
+        await deleteUser(newAuthUser.user);
       }
       if (err instanceof Error && err.message === 'Firebase: Error (auth/email-already-in-use).') {
         errorMessage = 'Email is already in use.';

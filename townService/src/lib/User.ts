@@ -1,5 +1,5 @@
 import { updateProfile, UserCredential } from 'firebase/auth';
-import { doc, runTransaction, Transaction } from 'firebase/firestore';
+import { doc, runTransaction, Transaction, deleteDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 
 // User class representing a user in the system
@@ -145,22 +145,37 @@ export default class User {
     return true;
   }
 
-  static async reserveUsername(username: string, userId: string) {
+  static async reserveUsername(username: string, userId: string, oldUsername?: string) {
     await runTransaction(db, async transaction => {
       const usernameRef = await this._checkUserNameAvailability(transaction, username, userId);
       transaction.set(usernameRef, { userId: userId });
+
+      // If an oldUsername is passed, delete its document
+      if (oldUsername) {
+        const oldUsernameRef = doc(db, 'usernames', oldUsername.toLowerCase());
+        await deleteDoc(oldUsernameRef);
+      }
     });
   }
 
+  /**
+   * A method for updating usernames of EXISTING accounts
+   * Checks that the username is valid & not in use.
+   * Reserves the username
+   * Updates the profile in firebase
+   * @param newUsername string of new username
+   * @param currentUser firebase Auth user
+   * @param oldUsername previous username to delete old doc
+   */
   // TODO: Fix this phony type checking workaround for currentUser
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  static async updateUsername(newUsername: string, currentUser: any) {
+  static async updateUsername(newUsername: string, currentUser: any, oldUsername: string) {
     newUsername = newUsername.trim();
     if (currentUser.uid == null) {
       throw new Error('Unable to get currentUser UID');
     }
-    this.validateUsername(newUsername, currentUser.uid);
-    this.reserveUsername(newUsername, currentUser.uid);
+    await this.validateUsername(newUsername, currentUser.uid);
+    await this.reserveUsername(newUsername, currentUser.uid, oldUsername);
     if (currentUser) {
       await updateProfile(currentUser, { displayName: newUsername });
     }

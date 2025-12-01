@@ -147,7 +147,7 @@ export default function TownSelection(): JSX.Element {
   const handleUpdateUsername = async () => {
     setUpdateUserName(updateUserName.trim());
     try {
-      await User.updateUsername(updateUserName, auth.currentUser);
+      await User.updateUsername(updateUserName, auth.currentUser, userName);
       setUserName(updateUserName);
     } catch (err) {
       toast({
