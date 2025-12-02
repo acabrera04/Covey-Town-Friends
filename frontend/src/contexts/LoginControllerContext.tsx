@@ -1,10 +1,11 @@
 import React from 'react';
 import TownController from '../classes/TownController';
-import { TownsService } from '../generated/client';
+import { FriendsService, TownsService } from '../generated/client';
 
 export type LoginController = {
   setTownController: (newController: TownController | null) => void;
   townsService: TownsService;
+  friendsService: FriendsService;
 };
 /**
  * Hint: You will never need to use this directly. Instead, use the

@@ -21,6 +21,7 @@ export type TownList = {
   townID: string;
   currentOccupancy: number;
   maximumOccupancy: number;
+  players: string[];
 }[];
 
 export default class TownsStore {
@@ -71,6 +72,7 @@ export default class TownsStore {
         friendlyName: townController.friendlyName,
         currentOccupancy: townController.occupancy,
         maximumOccupancy: townController.capacity,
+        players: townController.players.map(player => player.userName) ?? [],
       }));
   }
 

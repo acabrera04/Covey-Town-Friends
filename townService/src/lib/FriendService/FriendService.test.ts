@@ -56,6 +56,12 @@ describe('friendFuncs.getFriends', () => {
   const mockUID = 'user123';
   let friendFuncs: FriendService;
 
+  beforeAll(() => {
+    process.env.FIREBASE_PROJECT_ID = 'test-project-id';
+    process.env.FIREBASE_CLIENT_EMAIL = 'test@example.com';
+    process.env.FIREBASE_PRIVATE_KEY = 'test-private-key';
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     friendFuncs = new FriendService();

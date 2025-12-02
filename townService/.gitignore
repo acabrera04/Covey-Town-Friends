@@ -1,5 +1,6 @@
 .env
 createHandout.sh
+serviceAccountKey.json
 .env.prod
 
 generated

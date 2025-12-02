@@ -24,8 +24,9 @@ Running the application locally entails running both the backend service and a f
 
 ### Setting up the backend
 
-To run the backend, you will need a Twilio account. Twilio provides new accounts with $15 of credit, which is more than enough to get started.
-To create an account and configure your local environment:
+To run the backend, you will need a Twilio and Firebase account. 
+Twilio provides new accounts with $15 of credit, and Firebase provides new accounts with a free tier, which is more than enough to get started.
+To create accounts and configure your local environment:
 
 1. Go to [Twilio](https://www.twilio.com/) and create an account. You do not need to provide a credit card to create a trial account.
 2. Create an API key and secret (select "API Keys" on the left under "Settings")
@@ -37,6 +38,24 @@ To create an account and configure your local environment:
 | `TWILIO_API_KEY_SID`    | The SID of the new API key you created.   |
 | `TWILIO_API_KEY_SECRET` | The secret for the API key you created.   |
 | `TWILIO_API_AUTH_TOKEN` | Visible on your twilio account dashboard. |
+
+4. Go to [Firebase](https://firebase.google.com/) and create an account. 
+5. Create a new project and enable the Firestore Database and Authentication.
+6. Authentication should at minimum enable email/password and Google authentication. 
+7. In the project settings, enable whatever environment you are running covey.town in (localhost, etc.)
+8. Follow the [instructions](https://docs.cloud.google.com/iam/docs/keys-create-delete#iam-service-account-keys-create-console) to create a service account and download the JSON key file.
+9. Extend the existing `.env` file in the `townService` directory with the values from the JSON key file.
+
+| Config Value            | Description                                  |
+| ----------------------- | -------------------------------------------- |
+| `TWILIO_ACCOUNT_SID`    | Visible on your twilio account dashboard.    |
+| `TWILIO_API_KEY_SID`    | The SID of the new API key you created.      |
+| `TWILIO_API_KEY_SECRET` | The secret for the API key you created.      |
+| `TWILIO_API_AUTH_TOKEN` | Visible on your twilio account dashboard.    |
+| `FIREBASE_PROJECT_ID`   | The project ID of your firebase project.     |
+| `FIREBASE_CLIENT_EMAIL` | The email of the service account you created. |
+| `FIREBASE_PRIVATE_KEY`  | The private key for the service account you created. |
+
 
 ### Starting the backend
 

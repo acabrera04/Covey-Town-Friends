@@ -44,9 +44,11 @@ function App() {
   }
   const url = process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL;
   assert(url, 'NEXT_PUBLIC_TOWNS_SERVICE_URL must be defined');
-  const townsService = new TownsServiceClient({ BASE: url }).towns;
+  const townsServiceClient = new TownsServiceClient({ BASE: url });
+  const townsService = townsServiceClient.towns;
+  const friendsService = townsServiceClient.friends;
   return (
-    <LoginControllerContext.Provider value={{ setTownController, townsService }}>
+    <LoginControllerContext.Provider value={{ setTownController, townsService, friendsService }}>
       <UnsupportedBrowserWarning>
         <VideoProvider options={connectionOptions} onError={setError} onDisconnect={onDisconnect}>
           <ErrorDialog dismissError={() => setError(null)} error={error} />
@@ -63,7 +65,9 @@ function DebugApp(): JSX.Element {
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL;
     assert(url, 'NEXT_PUBLIC_TOWNS_SERVICE_URL must be defined');
-    const townsService = new TownsServiceClient({ BASE: url }).towns;
+    const townsServiceClient = new TownsServiceClient({ BASE: url });
+    const townsService = townsServiceClient.towns;
+    const friendsService = townsServiceClient.friends;
     async function getOrCreateDebugTownID() {
       const towns = await townsService.listTowns();
       const existingTown = towns.find(town => town.friendlyName === DEBUG_TOWN_NAME);
@@ -96,6 +100,7 @@ function DebugApp(): JSX.Element {
         loginController: {
           setTownController: () => {},
           townsService,
+          friendsService,
         },
         userName: nanoid(),
         idToken: nanoid(),

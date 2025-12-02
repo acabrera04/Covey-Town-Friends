@@ -15,6 +15,17 @@ import {
 } from '../TestUtils';
 import { TownsController } from './TownsController';
 
+jest.mock('../lib/FirebaseAdmin', () => ({
+  auth: () => ({
+    verifyIdToken: jest.fn(),
+  }),
+  initializeApp: jest.fn(),
+  credential: {
+    cert: jest.fn(),
+  },
+  apps: [],
+}));
+
 type TestTownData = {
   friendlyName: string;
   townID: string;
