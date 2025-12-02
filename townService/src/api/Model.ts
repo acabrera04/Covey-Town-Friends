@@ -22,7 +22,7 @@ export interface Town {
   /**
    * Players currently in the town
    */
-  players?: string[];
+  players: string[];
 }
 
 /**

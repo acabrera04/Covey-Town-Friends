@@ -21,7 +21,7 @@ export type TownList = {
   townID: string;
   currentOccupancy: number;
   maximumOccupancy: number;
-  players?: string[];
+  players: string[];
 }[];
 
 export default class TownsStore {
