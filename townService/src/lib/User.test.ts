@@ -1,4 +1,4 @@
-import User from './User';
+import User from './UserService/User';
 
 describe('townService User', () => {
   /**

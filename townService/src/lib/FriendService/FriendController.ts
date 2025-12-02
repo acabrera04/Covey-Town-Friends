@@ -2,7 +2,7 @@ import { Body, Controller, Get, Path, Post, Route, Tags } from 'tsoa';
 import FriendService from './FriendService';
 import { FriendRequestSerialized } from './FriendRequest';
 import { FriendshipSerialized } from './Friendship';
-import { UserSerialized } from '../User';
+import { UserSerialized } from '../UserService/User';
 
 interface FriendRequestCreateRequest {
   senderId: string;

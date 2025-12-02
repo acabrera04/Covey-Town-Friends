@@ -27,7 +27,6 @@ import {
   deleteUser,
 } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
-import User from '../../classes/User';
 
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -88,8 +87,9 @@ export default function Login(): JSX.Element {
         if (!googleDisplayName) {
           throw new Error('Unable to retrieve display name from Google Auth');
         }
-        if (await User.validateUsername(googleDisplayName, googleUserId))
-          await User.reserveUsername(googleDisplayName, googleUserId);
+        // !!!!! Replace with backend userService Calls
+        // if (await User.validateUsername(googleDisplayName, googleUserId))
+        //   await User.reserveUsername(googleDisplayName, googleUserId);
       } catch (err) {
         // TODO: If google displayName is invalid, show new modal allowing user to choose a displayname
         setShowDisplayNameSelection(true);
@@ -142,12 +142,14 @@ export default function Login(): JSX.Element {
         return;
       }
       // Check that the username is valid and not in use.
-      await User.validateUsername(canonicalUsername);
+      // !!!!! replace w back end userservice calls
+      // await User.validateUsername(canonicalUsername);
       setLoading(true);
       // If username is okay, create the account & reserve the username
       newAuthUser = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       const newUserUID = newAuthUser.user.uid;
-      await User.reserveUsername(canonicalUsername, newUserUID);
+      // !!!!! replace w back end userservice calls
+      // await User.reserveUsername(canonicalUsername, newUserUID);
       await updateProfile(newAuthUser.user, { displayName: userName });
 
       toast({

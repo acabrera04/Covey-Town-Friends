@@ -1,6 +1,6 @@
 import { FriendRequest, FriendRequestStatus } from './FriendRequest';
 import { Friendship } from './Friendship';
-import User from '../User';
+import User from '../UserService/User';
 import admin, { db } from '../FirebaseAdmin';
 import { logError } from '../../Utils';
 

@@ -1,6 +1,6 @@
 import FriendService from './FriendService';
 import { FriendRequest, FriendRequestStatus } from './FriendRequest';
-import User from '../User';
+import User from '../UserService/User';
 import { Friendship } from './Friendship';
 
 jest.mock('../FirebaseAdmin', () => {

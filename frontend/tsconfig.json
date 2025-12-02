@@ -40,7 +40,7 @@
     "src",
     "generated",
     "pages"
-  ],
+, "../townService/src/lib/firebase.ts"  ],
   "references": [
     {
       "path": "../shared/"

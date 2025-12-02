@@ -34,7 +34,6 @@ import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/us
 import { auth, db } from '../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
-import User from '../../classes/User';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -112,7 +111,8 @@ export default function TownSelection(): JSX.Element {
 
           try {
             console.log('Checking username validity');
-            await User.validateUsername(currentUserName, idToken);
+            // !!!!! replace w back end userservice calls
+            // await User.validateUsername(currentUserName, idToken);
           } catch (err) {
             console.log('It appears the username is invalid');
             if (err instanceof Error) {
@@ -169,7 +169,8 @@ export default function TownSelection(): JSX.Element {
   const handleUpdateUsername = async () => {
     setUpdateUserName(updateUserName.trim());
     try {
-      await User.updateUsername(updateUserName, auth.currentUser, userName);
+      // !!!!! replace w back end userservice calls
+      // await User.updateUsername(updateUserName, auth.currentUser, userName);
       setUserName(updateUserName);
       onClose();
     } catch (err) {
