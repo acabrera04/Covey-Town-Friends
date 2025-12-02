@@ -50,7 +50,7 @@ export type ConnectionProperties = {
   userName: string;
   townID: string;
   loginController: LoginController;
-  idToken: string;
+  idToken?: string;
   firebaseUID?: string;
 };
 
