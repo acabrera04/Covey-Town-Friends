@@ -6,6 +6,7 @@ import TwilioLogo from './TwilioLogo';
 import { useAppState } from '../../state';
 import UserMenu from './UserMenu/UserMenu';
 import { useLocation } from 'react-router-dom';
+import UserFriendslist from '../../../../SocialSidebar/Friendslist';
 
 const useStyles = makeStyles((theme: Theme) => ({
   background: {
@@ -17,7 +18,10 @@ const useStyles = makeStyles((theme: Theme) => ({
   },
   container: {
     position: 'relative',
-    flex: '1',
+    // flex: '1',
+  },
+  friendslistContainer: {
+    alignSelf: 'flex-start'
   },
   innerContainer: {
     display: 'block',
@@ -30,6 +34,9 @@ const useStyles = makeStyles((theme: Theme) => ({
     border: '1px solid #ccc',
     overflow: 'hidden',
     position: 'relative',
+  },
+  friendslistInnerContainer: {
+    width: 'fit-content'
   },
   swooshContainer: {
     position: 'relative',
@@ -97,8 +104,15 @@ const IntroContainer = (props: IntroContainerProps) => {
       <div className={classes.container}>
         <div className={classes.innerContainer}>
           <div className={classes.content}>{props.children}</div>
-            </div>
+        </div>
+      </div>
+      <div className={[classes.container, classes.friendslistContainer].join(' ')}>
+        <div className={[classes.innerContainer, classes.friendslistInnerContainer].join(' ')}>
+          <div className={classes.content}>
+            <UserFriendslist></UserFriendslist>
           </div>
+        </div>
+      </div>
     </div>
   );
 };
