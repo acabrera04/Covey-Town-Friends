@@ -184,6 +184,28 @@ export default function TownSelection(): JSX.Element {
           });
           return;
         }
+
+        if (!firebaseIdToken) {
+          try {
+            const { isTaken } = await usersService.checkUsername(userName);
+            if (isTaken) {
+              toast({
+                title: 'Username is already taken',
+                description: `Please choose a different username`,
+                status: 'error',
+              });
+              return;
+            }
+          } catch (err) {
+            toast({
+              title: 'Unable to verify username',
+              description: err instanceof Error ? err.message : 'Unknown error',
+              status: 'error',
+            });
+            return;
+          }
+        }
+
         const isHighLatencyTownService =
           process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL?.includes('onrender.com');
         connectWatchdog = setTimeout(() => {
@@ -247,7 +269,15 @@ export default function TownSelection(): JSX.Element {
         }
       }
     },
-    [userName, loginController, firebaseIdToken, videoConnect, setTownController, toast],
+    [
+      userName,
+      loginController,
+      firebaseIdToken,
+      videoConnect,
+      setTownController,
+      toast,
+      usersService,
+    ],
   );
 
   const handleCreate = async () => {
@@ -267,6 +297,28 @@ export default function TownSelection(): JSX.Element {
       });
       return;
     }
+
+    if (!firebaseIdToken) {
+      try {
+        const { isTaken } = await usersService.checkUsername(userName);
+        if (isTaken) {
+          toast({
+            title: 'Username is already taken',
+            description: `Please choose a different username`,
+            status: 'error',
+          });
+          return;
+        }
+      } catch (err) {
+        toast({
+          title: 'Unable to verify username',
+          description: err instanceof Error ? err.message : 'Unknown error',
+          status: 'error',
+        });
+        return;
+      }
+    }
+
     const isHighLatencyTownService =
       process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL?.includes('onrender.com');
     let loadingToast: ToastId | undefined = undefined;
