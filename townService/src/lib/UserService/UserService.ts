@@ -14,7 +14,9 @@ export default class UserService {
     if (usernameDoc.exists) {
       const data = usernameDoc.data();
       if (data === undefined) {
-        throw new Error('Unable to get userId from the document');
+        throw new Error(
+          'Unable to get userId from the document when checking username availability',
+        );
       }
       if (userId && data.userId !== userId) {
         throw new Error('Username already taken');
@@ -33,9 +35,9 @@ export default class UserService {
    * @throws {Error} If the username starts with 'guest_'
    * @throws {Error} If the username is already in use
    */
-  private static async _validateUsername(username: string, userId?: string) {
+  static async validateUsername(username: string, userId?: string) {
     if (username.length < 4) {
-      throw new Error('Username must be at least 4 characters');
+      throw new Error('username must be at least 4 characters');
     }
     if (username.startsWith('guest_')) {
       throw new Error('Registered users cannot use guest username prefix');
@@ -74,7 +76,7 @@ export default class UserService {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   static async updateUsername(newUsername: string, userId: string, oldUsername: string) {
     newUsername = newUsername.trim().toLowerCase();
-    await this._validateUsername(newUsername, userId);
+    await this.validateUsername(newUsername, userId);
     await this.reserveUsername(newUsername, userId, oldUsername);
     await admin.auth().updateUser(userId, {
       displayName: newUsername,

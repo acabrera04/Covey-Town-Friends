@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Path, Post, Route, Tags, Query } from 'tsoa';
+import { Controller, Path, Post, Route, Tags, Query } from 'tsoa';
 import UserService from './UserService';
 
 @Route('user')
@@ -21,7 +21,11 @@ export class UserController extends Controller {
     @Query() newUsername: string,
     @Query() oldUsername?: string,
   ) {
-    // TODO: Figure out if doing || undefined here is redundant (I think it is..)
     await UserService.reserveUsername(userId, newUsername, oldUsername);
+  }
+
+  @Post('validateUsername/{username}')
+  public async validateUsername(@Path() username: string, @Query() userId?: string) {
+    await UserService.validateUsername(username, userId);
   }
 }

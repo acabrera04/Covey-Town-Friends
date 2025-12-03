@@ -10,7 +10,12 @@ import ConversationArea from '../components/Town/interactables/ConversationArea'
 import GameArea from '../components/Town/interactables/GameArea';
 import ViewingArea from '../components/Town/interactables/ViewingArea';
 import { LoginController } from '../contexts/LoginControllerContext';
-import { FriendsService, TownsService, TownsServiceClient } from '../generated/client';
+import {
+  UsersService,
+  FriendsService,
+  TownsService,
+  TownsServiceClient,
+} from '../generated/client';
 import useTownController from '../hooks/useTownController';
 import {
   ChatMessage,
@@ -142,6 +147,11 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
   private _friendsService: FriendsService;
 
   /**
+   * The REST API client to access the usersService
+   */
+  private _userService: UsersService;
+
+  /**
    * The login controller is used by the frontend application to manage logging in to a town,
    * and is also used to log out of a town.
    */
@@ -248,6 +258,7 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
     const townsServiceClient = new TownsServiceClient({ BASE: url });
     this._townsService = townsServiceClient.towns;
     this._friendsService = townsServiceClient.friends;
+    this._userService = townsServiceClient.users;
     this.registerSocketListeners();
   }
 

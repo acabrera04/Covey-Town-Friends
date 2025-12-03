@@ -49,7 +49,7 @@ export default function TownSelection(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
 
   const loginController = useLoginController();
-  const { setTownController, townsService, friendsService } = loginController;
+  const { setTownController, townsService, friendsService, usersService } = loginController;
   const { connect: videoConnect } = useVideoContext();
   const [friends, setFriends] = useState<string[]>([]);
 
@@ -66,6 +66,10 @@ export default function TownSelection(): JSX.Element {
   const toast = useToast();
 
   useEffect(() => {
+    // Make sure usersService is defined
+    if (!usersService) {
+      return;
+    }
     const unsubscribe = onAuthStateChanged(auth, async user => {
       setIsAuthLoading(true);
       if (user) {
@@ -111,11 +115,10 @@ export default function TownSelection(): JSX.Element {
 
           try {
             console.log('Checking username validity');
-            // !!!!! replace w back end userservice calls
-            // await User.validateUsername(currentUserName, idToken);
+            await usersService.validateUsername(currentUserName, idToken);
           } catch (err) {
             console.log('It appears the username is invalid');
-            if (err instanceof Error) {
+            if (err instanceof Error && err.message.includes('username')) {
               setUsernameError(err.message);
               onOpen();
             }
@@ -131,7 +134,7 @@ export default function TownSelection(): JSX.Element {
     });
 
     return () => unsubscribe();
-  }, [onOpen]);
+  }, [onOpen, usersService]);
 
   const updateTownListings = useCallback(() => {
     townsService.listTowns().then(towns => {
@@ -167,10 +170,12 @@ export default function TownSelection(): JSX.Element {
   };
 
   const handleUpdateUsername = async () => {
-    setUpdateUserName(updateUserName.trim());
+    setUpdateUserName(updateUserName.trim().toLowerCase());
     try {
-      // !!!!! replace w back end userservice calls
-      // await User.updateUsername(updateUserName, auth.currentUser, userName);
+      if (!auth.currentUser) {
+        throw new Error('Error getting current user!');
+      }
+      usersService.updateUsername(auth.currentUser.uid, updateUserName, userName);
       setUserName(updateUserName);
       onClose();
     } catch (err) {
