@@ -1,4 +1,5 @@
 import { Controller, Path, Post, Route, Tags, Query } from 'tsoa';
+import UserServiceError from '../../UserServiceError';
 import UserService from './UserService';
 
 @Route('user')
@@ -12,20 +13,46 @@ export class UserController extends Controller {
     @Query() newUsername: string,
     @Query() oldUsername: string,
   ) {
-    await UserService.updateUsername(newUsername, userId, oldUsername);
+    try {
+      await UserService.updateUsername(newUsername, userId, oldUsername);
+    } catch (err) {
+      this.setStatus(400);
+      if (err instanceof Error) {
+        throw new UserServiceError(400, err.message);
+      }
+      throw new Error('Unexpected failure when trying to update username');
+    }
   }
 
-  @Post('reserveUsername/{userId}')
+  @Post('reserveUsername/{newUsername}')
   public async reserveUsername(
-    @Path() userId: string,
-    @Query() newUsername: string,
+    @Path() newUsername: string,
+    @Query() userId: string,
     @Query() oldUsername?: string,
   ) {
-    await UserService.reserveUsername(userId, newUsername, oldUsername);
+    try {
+      await UserService.reserveUsername(newUsername, userId, oldUsername);
+      return;
+    } catch (err) {
+      this.setStatus(400);
+      if (err instanceof Error) {
+        throw new UserServiceError(400, err.message);
+      }
+      throw new Error('Unexpected failure when trying to reserve username');
+    }
   }
 
   @Post('validateUsername/{username}')
   public async validateUsername(@Path() username: string, @Query() userId?: string) {
-    await UserService.validateUsername(username, userId);
+    try {
+      await UserService.validateUsername(username, userId);
+      return { valid: true };
+    } catch (err) {
+      this.setStatus(400);
+      if (err instanceof Error) {
+        throw new UserServiceError(400, err.message);
+      }
+      throw new Error('Unexpected failure when trying to validate username');
+    }
   }
 }

@@ -10,7 +10,6 @@ export default class UserService {
     const db = admin.firestore();
     const usernameRef = db.collection('usernames').doc(username.toLowerCase());
     const usernameDoc = await transaction.get(usernameRef);
-
     if (usernameDoc.exists) {
       const data = usernameDoc.data();
       if (data === undefined) {
@@ -18,7 +17,7 @@ export default class UserService {
           'Unable to get userId from the document when checking username availability',
         );
       }
-      if (userId && data.userId !== userId) {
+      if (data.userId !== userId) {
         throw new Error('Username already taken');
       }
     }
@@ -46,7 +45,6 @@ export default class UserService {
     await db.runTransaction(async transaction => {
       await this._checkUserNameAvailability(transaction, username, userId);
     });
-    return true;
   }
 
   static async reserveUsername(username: string, userId: string, oldUsername?: string) {

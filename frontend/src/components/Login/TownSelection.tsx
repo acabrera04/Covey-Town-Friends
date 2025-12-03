@@ -32,8 +32,9 @@ import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
 import { auth, db } from '../../lib/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { ApiError } from '../../generated/client';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -64,73 +65,63 @@ export default function TownSelection(): JSX.Element {
   }, [firebaseIdToken, friendsService]);
 
   const toast = useToast();
+  async function waitForDisplayName(
+    user: User,
+    maxAttempts = 5,
+    delayMs = 300,
+  ): Promise<string | null> {
+    for (let i = 0; i < maxAttempts; i++) {
+      await user.reload(); // refresh profile from server
+      if (user.displayName) {
+        return user.displayName;
+      }
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
+    return null; // give up after maxAttempts
+  }
 
   useEffect(() => {
-    // Make sure usersService is defined
-    if (!usersService) {
-      return;
-    }
+    if (!usersService) return;
+
     const unsubscribe = onAuthStateChanged(auth, async user => {
       setIsAuthLoading(true);
-      if (user) {
-        try {
-          const idToken = await user.getIdToken();
 
-          // Check if user document exists
-          const userDocRef = doc(db, 'users', user.uid);
-          const userDocSnap = await getDoc(userDocRef);
-
-          if (!userDocSnap.exists()) {
-            // Create new user document
-            await setDoc(userDocRef, {
-              displayName: user.displayName || '',
-              email: user.email || '',
-              photoURL: user.photoURL || '',
-              createdAt: serverTimestamp(),
-              lastLoginAt: serverTimestamp(),
-            });
-          } else {
-            // Update lastLoginAt for existing users
-            await setDoc(
-              userDocRef,
-              {
-                displayName: user.displayName || '',
-                email: user.email || '',
-                photoURL: user.photoURL || '',
-                lastLoginAt: serverTimestamp(),
-              },
-              { merge: true },
-            );
-          }
-
-          /*
-          TODO:
-          Come up with a better solution for a scenario where we're unable to grab username
-          Perhaps this can be handled when implementing other login methods?
-          */
-          const currentUserName = user.displayName || '';
-          setUserName(currentUserName);
-          setUpdateUserName(currentUserName);
-          setFirebaseIdToken(idToken);
-
-          try {
-            console.log('Checking username validity');
-            await usersService.validateUsername(currentUserName, idToken);
-          } catch (err) {
-            console.log('It appears the username is invalid');
-            if (err instanceof Error && err.message.includes('username')) {
-              setUsernameError(err.message);
-              onOpen();
-            }
-          }
-        } catch (error) {
-          console.error('Error syncing user data:', error);
-        }
-      } else {
+      if (!user) {
         setUserName('');
         setFirebaseIdToken(undefined);
+        setIsAuthLoading(false);
+        return;
       }
-      setIsAuthLoading(false);
+
+      try {
+        const idToken = await user.getIdToken();
+
+        // Wait (briefly) for displayName to show up
+        const displayName = await waitForDisplayName(user);
+        const currentUserName = displayName ?? '';
+
+        setUserName(currentUserName);
+        setUpdateUserName(currentUserName);
+        setFirebaseIdToken(idToken);
+
+        if (currentUserName) {
+          try {
+            await usersService.validateUsername(currentUserName, user.uid);
+          } catch (err) {
+            console.log('It appears the username is invalid', err);
+            if (err instanceof ApiError && err.message.toLowerCase().includes('username')) {
+              setUsernameError(err.message);
+              onOpen();
+            } else {
+              throw err;
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error syncing user data:', error);
+      } finally {
+        setIsAuthLoading(false);
+      }
     });
 
     return () => unsubscribe();
@@ -175,13 +166,25 @@ export default function TownSelection(): JSX.Element {
       if (!auth.currentUser) {
         throw new Error('Error getting current user!');
       }
-      usersService.updateUsername(auth.currentUser.uid, updateUserName, userName);
+      await usersService.updateUsername(auth.currentUser.uid, updateUserName, userName);
       setUserName(updateUserName);
       onClose();
     } catch (err) {
+      let description = 'Unknown error';
+      if (err instanceof ApiError) {
+        const body = err.body;
+        if (body && typeof body.message === 'string') {
+          description = body.message;
+        } else if (typeof err.message === 'string') {
+          description = err.message;
+        }
+      } else if (err instanceof Error) {
+        description = err.message;
+      }
+
       toast({
         title: 'Updating username failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description,
         status: 'error',
       });
     }

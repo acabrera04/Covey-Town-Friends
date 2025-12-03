@@ -15,6 +15,8 @@ import {
   FormHelperText,
   Spinner,
   useToast,
+  ModalFooter,
+  ModalHeader,
 } from '@chakra-ui/react';
 import {
   GoogleAuthProvider,
@@ -28,6 +30,7 @@ import {
 } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 import useLoginController from '../../hooks/useLoginController';
+import { ApiError } from '../../generated/client';
 
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -52,15 +55,7 @@ export default function Login(): JSX.Element {
     return () => unsubscribe();
   });
 
-  if (isLoggedIn)
-    return (
-      <>
-        <Modal isOpen={showDisplayNameSelection} onClose={() => {}} size='xl'>
-          <ModalOverlay />
-          <ModalContent>Test!</ModalContent>
-        </Modal>
-      </>
-    );
+  if (isLoggedIn) return <></>;
 
   const clear = () => {
     setUserEmail('');
@@ -95,7 +90,7 @@ export default function Login(): JSX.Element {
       } catch (err) {
         // TODO: If google displayName is invalid, show new modal allowing user to choose a displayname
         setShowDisplayNameSelection(true);
-        console.log(`Invalid username: ${googleDisplayName}`);
+        throw new Error(`Invalid username: ${googleDisplayName}`);
       }
       toast({
         title: 'Login successful',
@@ -144,9 +139,12 @@ export default function Login(): JSX.Element {
         return;
       }
       // Check that the username is valid and not in use.
+      console.log('Attempting to validate username...');
       await usersService.validateUsername(canonicalUsername);
+      console.log('Username validation succeeded');
       setLoading(true);
       // If username is okay, create the account & reserve the username
+      console.log('Creating account...');
       newAuthUser = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       const newUserUID = newAuthUser.user.uid;
       await usersService.reserveUsername(canonicalUsername, newUserUID);
@@ -159,12 +157,22 @@ export default function Login(): JSX.Element {
       });
       clearAndClose();
     } catch (err) {
-      let errorMessage;
+      let errorMessage = 'Unknown error';
       // Rollback auth user if username claim failed or other errors occurred after creation.
       if (newAuthUser) {
         await deleteUser(newAuthUser.user);
       }
-      if (err instanceof Error && err.message === 'Firebase: Error (auth/email-already-in-use).') {
+      if (err instanceof ApiError) {
+        const body = err.body;
+        if (body && typeof body.message === 'string') {
+          errorMessage = body.message;
+        } else if (typeof err.message === 'string') {
+          errorMessage = err.message;
+        }
+      } else if (
+        err instanceof Error &&
+        err.message === 'Firebase: Error (auth/email-already-in-use).'
+      ) {
         errorMessage = 'Email is already in use.';
       } else if (
         err instanceof Error &&
