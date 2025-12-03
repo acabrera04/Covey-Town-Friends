@@ -24,9 +24,8 @@ import { Town } from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
-import { auth, db } from '../../lib/firebase';
+import { auth } from '../../lib/firebase';
 import { onAuthStateChanged, updateProfile } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -39,9 +38,10 @@ export default function TownSelection(): JSX.Element {
   const [isJoining, setIsJoining] = useState<boolean>(false);
   const [updateUserName, setUpdateUserName] = useState<string>('');
   const loginController = useLoginController();
-  const { setTownController, townsService, friendsService } = loginController;
+  const { setTownController, townsService, friendsService, usersService } = loginController;
   const { connect: videoConnect } = useVideoContext();
   const [friends, setFriends] = useState<string[]>([]);
+  const [hasSavedProfile, setHasSavedProfile] = useState<boolean>(false);
 
   const updateFriends = useCallback(() => {
     if (firebaseIdToken) {
@@ -62,40 +62,16 @@ export default function TownSelection(): JSX.Element {
         try {
           const idToken = await user.getIdToken();
 
-          // Check if user document exists
-          const userDocRef = doc(db, 'users', user.uid);
-          const userDocSnap = await getDoc(userDocRef);
-
-          if (!userDocSnap.exists()) {
-            // Create new user document
-            await setDoc(userDocRef, {
-              displayName: user.displayName || '',
-              email: user.email || '',
-              photoURL: user.photoURL || '',
-              createdAt: serverTimestamp(),
-              lastLoginAt: serverTimestamp(),
-            });
+          if (user.displayName) {
+            setHasSavedProfile(true);
+            setUserName(user.displayName);
+            setUpdateUserName(user.displayName);
           } else {
-            // Update lastLoginAt for existing users
-            await setDoc(
-              userDocRef,
-              {
-                displayName: user.displayName || '',
-                email: user.email || '',
-                photoURL: user.photoURL || '',
-                lastLoginAt: serverTimestamp(),
-              },
-              { merge: true },
-            );
+            setHasSavedProfile(false);
+            setUserName('');
+            setUpdateUserName('');
           }
 
-          /*
-          TODO:
-          Come up with a better solution for a scenario where we're unable to grab username
-          Perhaps this can be handled when implementing other login methods?
-          */
-          setUserName(user.displayName || '');
-          setUpdateUserName(user.displayName || '');
           setFirebaseIdToken(idToken);
         } catch (error) {
           console.error('Error syncing user data:', error);
@@ -157,9 +133,30 @@ export default function TownSelection(): JSX.Element {
         return;
       }
       if (auth.currentUser) {
+        const { isTaken } = await usersService.checkUsername(updateUserName, auth.currentUser.uid);
+        if (isTaken) {
+          toast({
+            title: 'Username is already taken',
+            description: `Please choose a different username`,
+            status: 'error',
+          });
+          return;
+        }
+
         await updateProfile(auth.currentUser, { displayName: updateUserName });
+        await usersService.saveUserProfile({
+          userId: auth.currentUser.uid,
+          displayName: updateUserName,
+          email: auth.currentUser.email || '',
+          photoURL: auth.currentUser.photoURL || '',
+        });
+        setHasSavedProfile(true);
       }
       setUserName(updateUserName);
+      toast({
+        title: 'Username saved',
+        status: 'success',
+      });
     } catch (err) {
       toast({
         title: 'Updating username failed',
@@ -386,7 +383,7 @@ export default function TownSelection(): JSX.Element {
               <Box p='4' borderWidth='1px' borderRadius='lg' width='100%' margin='10px'>
                 <Flex justify='space-between' align='center'>
                   <Heading as='h2' size='lg'>
-                    {firebaseIdToken ? 'Update' : 'Select a'} username
+                    {firebaseIdToken ? (hasSavedProfile ? 'Update' : 'Save') : 'Select a'} username
                   </Heading>
                 </Flex>
                 <FormControl>
@@ -403,7 +400,7 @@ export default function TownSelection(): JSX.Element {
                   />
                   {firebaseIdToken ? (
                     <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
-                      Update
+                      {hasSavedProfile ? 'Update' : 'Save Username'}
                     </Button>
                   ) : (
                     <></>
@@ -446,7 +443,7 @@ export default function TownSelection(): JSX.Element {
                   data-testid='newTownButton'
                   onClick={handleCreate}
                   isLoading={isJoining}
-                  disabled={isJoining}>
+                  disabled={isJoining || (!!firebaseIdToken && !hasSavedProfile)}>
                   Create
                 </Button>
               </Box>
@@ -475,7 +472,7 @@ export default function TownSelection(): JSX.Element {
                   data-testid='joinTownByIDButton'
                   onClick={() => handleJoin(townIDToJoin)}
                   isLoading={isJoining}
-                  disabled={isJoining}>
+                  disabled={isJoining || (!!firebaseIdToken && !hasSavedProfile)}>
                   Connect
                 </Button>
               </Flex>
@@ -513,7 +510,11 @@ export default function TownSelection(): JSX.Element {
                             </Box>
                             <Button
                               onClick={() => handleJoin(town.townID)}
-                              disabled={town.currentOccupancy >= town.maximumOccupancy || isJoining}
+                              disabled={
+                                town.currentOccupancy >= town.maximumOccupancy ||
+                                isJoining ||
+                                (!!firebaseIdToken && !hasSavedProfile)
+                              }
                               isLoading={isJoining}>
                               Connect
                             </Button>

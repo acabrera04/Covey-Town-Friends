@@ -47,8 +47,10 @@ function App() {
   const townsServiceClient = new TownsServiceClient({ BASE: url });
   const townsService = townsServiceClient.towns;
   const friendsService = townsServiceClient.friends;
+  const usersService = townsServiceClient.users;
   return (
-    <LoginControllerContext.Provider value={{ setTownController, townsService, friendsService }}>
+    <LoginControllerContext.Provider
+      value={{ setTownController, townsService, friendsService, usersService }}>
       <UnsupportedBrowserWarning>
         <VideoProvider options={connectionOptions} onError={setError} onDisconnect={onDisconnect}>
           <ErrorDialog dismissError={() => setError(null)} error={error} />
@@ -68,6 +70,7 @@ function DebugApp(): JSX.Element {
     const townsServiceClient = new TownsServiceClient({ BASE: url });
     const townsService = townsServiceClient.towns;
     const friendsService = townsServiceClient.friends;
+    const usersService = townsServiceClient.users;
     async function getOrCreateDebugTownID() {
       const towns = await townsService.listTowns();
       const existingTown = towns.find(town => town.friendlyName === DEBUG_TOWN_NAME);
@@ -101,6 +104,7 @@ function DebugApp(): JSX.Element {
           setTownController: () => {},
           townsService,
           friendsService,
+          usersService,
         },
         userName: nanoid(),
         idToken: nanoid(),
