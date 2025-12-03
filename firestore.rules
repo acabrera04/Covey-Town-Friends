@@ -17,6 +17,11 @@ service cloud.firestore {
       // simple read-only config, for testing:
       allow read: if true;
       allow write: if false;
+
+      match /users/{userId} {
+        allow read: if request.auth != null;
+        allow write: if false;
+      }
     }
   }
 }
