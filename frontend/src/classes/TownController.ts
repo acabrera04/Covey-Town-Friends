@@ -50,7 +50,8 @@ export type ConnectionProperties = {
   userName: string;
   townID: string;
   loginController: LoginController;
-  idToken: string;
+  idToken?: string;
+  firebaseUID?: string;
 };
 
 /**
@@ -218,12 +219,21 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
 
   private _idToken: string | undefined;
 
-  public constructor({ userName, townID, loginController, idToken }: ConnectionProperties) {
+  private _firebaseUID?: string;
+
+  public constructor({
+    userName,
+    townID,
+    loginController,
+    idToken,
+    firebaseUID,
+  }: ConnectionProperties) {
     super();
     this._townID = townID;
     this._userName = userName;
     this._loginController = loginController;
     this._idToken = idToken;
+    this._firebaseUID = firebaseUID;
 
     /*
         The event emitter will show a warning if more than this number of listeners are registered, as it
@@ -234,7 +244,7 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
 
     const url = process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL;
     assert(url);
-    this._socket = io(url, { auth: { userName, townID } });
+    this._socket = io(url, { auth: { userName, townID, idToken } });
     const townsServiceClient = new TownsServiceClient({ BASE: url });
     this._townsService = townsServiceClient.towns;
     this._friendsService = townsServiceClient.friends;
@@ -640,7 +650,7 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
    * Get the list of friends for the current user
    */
   async getFriends() {
-    return this._friendsService.getFriends(this.userID);
+    return this._friendsService.getFriends(this._firebaseUID || this.userID);
   }
 
   /**

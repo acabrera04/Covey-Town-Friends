@@ -193,8 +193,8 @@ describe('TownSelection', () => {
     const callArg = getMockTownControllerCtor().mock.calls.at(-1)?.[0];
     expect(callArg.userName).toBe('Bob');
     expect(callArg.townID).toBe('town-123');
-    // Not authenticated → uses debug-token
-    expect(callArg.idToken).toBe('debug-token');
+    // Not authenticated → undefined
+    expect(callArg.idToken).toBeUndefined();
 
     expect(mockTownControllerConnect).toHaveBeenCalled();
     expect(mockVideoConnect).toHaveBeenCalledWith('video-token');
@@ -226,7 +226,7 @@ describe('TownSelection', () => {
     const callArg = getMockTownControllerCtor().mock.calls.at(-1)?.[0];
     expect(callArg.userName).toBe('Charlie');
     expect(callArg.townID).toBe('new-town-id');
-    expect(callArg.idToken).toBe('debug-token');
+    expect(callArg.idToken).toBeUndefined();
 
     expect(mockTownControllerConnect).toHaveBeenCalled();
     expect(mockVideoConnect).toHaveBeenCalledWith('video-token');

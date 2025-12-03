@@ -524,6 +524,7 @@ export default class TownGameScene extends Phaser.Scene {
       const label = this.add.text(
         player.location.x,
         player.location.y - 20,
+        // modifying '(You)' here doesn't seem to do anything - maybe overridden by other sprites draws
         player === this.coveyTownController.ourPlayer ? '(You)' : player.userName,
         {
           font: '18px monospace',
@@ -538,6 +539,20 @@ export default class TownGameScene extends Phaser.Scene {
         locationManagedByGameScene: false,
       };
       this._collidingLayers.forEach(layer => this.physics.add.collider(sprite, layer));
+    }
+    if (player.gameObjects) {
+      const { label } = player.gameObjects;
+      this.coveyTownController
+        .getFriends()
+        .then(friends => {
+          const userNames = friends.map(f => f.displayName);
+          if (userNames.includes(player.userName)) {
+            label.setBackgroundColor('#7fff7f');
+          }
+        })
+        .catch(err => {
+          console.error('Error in getFriends:', err);
+        });
     }
   }
 

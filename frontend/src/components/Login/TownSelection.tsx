@@ -214,7 +214,8 @@ export default function TownSelection(): JSX.Element {
           userName,
           townID: coveyRoomID,
           loginController,
-          idToken: firebaseIdToken ?? 'debug-token',
+          idToken: firebaseIdToken,
+          firebaseUID: auth.currentUser?.uid,
         });
         await newController.connect();
         const videoToken = newController.providerVideoToken;

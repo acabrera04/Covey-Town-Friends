@@ -405,6 +405,33 @@ describe('TownController', () => {
         });
       });
     });
+
+    describe('getFriends', () => {
+      it('getFriends calls the friendsService with the correct userID', async () => {
+        const mockGetFriends = jest.fn();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (testController as any)._friendsService = { getFriends: mockGetFriends };
+        await testController.getFriends();
+        expect(mockGetFriends).toHaveBeenCalledWith(testController.userID);
+      });
+
+      it('getFriends uses firebaseUID if available', async () => {
+        const mockGetFriends = jest.fn();
+        const firebaseUID = 'test-firebase-uid';
+        const controllerWithUID = new TownController({
+          userName,
+          townID,
+          loginController: mockLoginController,
+          idToken: 'test-id-token',
+          firebaseUID,
+        });
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (controllerWithUID as any)._friendsService = { getFriends: mockGetFriends };
+
+        await controllerWithUID.getFriends();
+        expect(mockGetFriends).toHaveBeenCalledWith(firebaseUID);
+      });
+    });
   });
   describe('Processing events that are received over the socket from the townService', () => {
     let testPlayer: PlayerModel;
@@ -457,6 +484,7 @@ describe('TownController', () => {
       );
     });
   });
+
   it('Disconnects the socket and clears the coveyTownController when disconnection', async () => {
     emitEventAndExpectListenerFiring('townClosing', undefined, 'disconnect');
     expect(mockLoginController.setTownController).toBeCalledWith(null);
