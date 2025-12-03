@@ -27,6 +27,7 @@ import {
   deleteUser,
 } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
+import useLoginController from '../../hooks/useLoginController';
 
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
@@ -40,6 +41,7 @@ export default function Login(): JSX.Element {
   const [isPasswordResetMode, setIsPasswordResetMode] = useState(false);
 
   const toast = useToast();
+  const { usersService } = useLoginController();
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, user => {
@@ -121,9 +123,26 @@ export default function Login(): JSX.Element {
         });
         return;
       }
+
+      const { isTaken } = await usersService.checkUsername(userName);
+      if (isTaken) {
+        toast({
+          title: 'Username is already taken',
+          description: `Please choose a different username`,
+          status: 'error',
+        });
+        return;
+      }
+
       user = await createUserWithEmailAndPassword(auth, userEmail, userPassword);
       if (auth.currentUser && userName && userName.length > 0) {
         await updateProfile(auth.currentUser, { displayName: userName });
+        await usersService.saveUserProfile({
+          userId: auth.currentUser.uid,
+          displayName: userName,
+          email: userEmail,
+          photoURL: '',
+        });
       }
 
       toast({
