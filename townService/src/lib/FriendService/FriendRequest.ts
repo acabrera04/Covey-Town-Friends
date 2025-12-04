@@ -15,7 +15,7 @@ export interface FriendRequestSerialized {
 
 // FriendRequest class representing a friend request
 export class FriendRequest {
-  id?: string;
+  id: string;
 
   senderId: string;
 
@@ -32,7 +32,7 @@ export class FriendRequest {
     createdAt?: Date,
     id?: string,
   ) {
-    this.id = id || undefined;
+    this.id = id || '';
     this.senderId = senderId;
     this.receiverId = receiverId;
     this.status = status;
@@ -40,9 +40,9 @@ export class FriendRequest {
   }
 
   toJSON(): FriendRequestSerialized {
-    if (this.id === undefined) {
+    /*     if (this.id === undefined) {
       throw new Error('Friend Request ID is undefined');
-    }
+    } */
     return {
       senderId: this.senderId,
       receiverId: this.receiverId,

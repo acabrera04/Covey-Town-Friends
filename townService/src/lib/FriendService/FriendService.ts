@@ -117,8 +117,9 @@ export default class FriendService {
 
   // Database interaction methods
   private async _saveFriendRequest(request: FriendRequest): Promise<void> {
-    const friendRequestsRef = db.collection('friend_requests');
-    await friendRequestsRef.add(request);
+    const friendRequestsDocRef = db.collection('friend_requests').doc();
+    request.id = friendRequestsDocRef.id;
+    await friendRequestsDocRef.set(request.toJSON());
   }
 
   private async _updateFriendRequest(id: string, updatedRequestStatus: string): Promise<void> {
