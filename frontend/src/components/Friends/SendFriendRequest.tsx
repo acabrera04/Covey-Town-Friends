@@ -15,12 +15,21 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
   const toast = useToast();
 
   // Only show these components if the user is logged in
-  if (!auth.currentUser) return <></>;
+  if (!ourPlayer.firebaseUID) return <></>;
 
   const handleSendFriendRequest = async () => {
     try {
-      await coveyTownController.sendFriendRequest(player.id);
+      if (!player.firebaseUID) throw new Error(`${player.userName} is not signed in`);
+      // This if statement will never trigger since the button will not won't show if the player isn't logged in
+      if (!ourPlayer.firebaseUID)
+        throw new Error('You need to be signed in to send friend requests');
+      await coveyTownController.sendFriendRequest(ourPlayer.firebaseUID, player.firebaseUID);
       setIsSent(true);
+      toast({
+        title: 'Sending Friend Request Succeeded!',
+        description: `You sent a friend request to ${player.userName}`,
+        status: 'success',
+      });
     } catch (err) {
       toast({
         title: 'Sending Friend Request failed',

@@ -606,8 +606,7 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
    * Send a friend request to another user
    * @param receiverId The ID of the user to send the request to
    */
-  async sendFriendRequest(receiverId: string) {
-    const senderId = this.userID; // Using userID from the authenticated session
+  async sendFriendRequest(senderId: string, receiverId: string) {
     await this._friendsService.sendFriendRequest({
       senderId,
       receiverId,
