@@ -25,7 +25,7 @@ import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
 import { auth } from '../../lib/firebase';
-import { onAuthStateChanged, updateProfile } from 'firebase/auth';
+import { onAuthStateChanged, onIdTokenChanged, updateProfile } from 'firebase/auth';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -56,7 +56,7 @@ export default function TownSelection(): JSX.Element {
   const toast = useToast();
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async user => {
+    const unsubscribe = onIdTokenChanged(auth, async user => {
       setIsAuthLoading(true);
       if (user) {
         try {
@@ -133,7 +133,7 @@ export default function TownSelection(): JSX.Element {
         return;
       }
       if (auth.currentUser) {
-        const { isTaken } = await usersService.checkUsername(updateUserName, auth.currentUser.uid);
+        const isTaken = await usersService.checkUsername(updateUserName, auth.currentUser.uid);
         if (isTaken) {
           toast({
             title: 'Username is already taken',
@@ -190,7 +190,7 @@ export default function TownSelection(): JSX.Element {
 
         if (!firebaseIdToken) {
           try {
-            const { isTaken } = await usersService.checkUsername(userName);
+            const isTaken = await usersService.checkUsername(userName);
             if (isTaken) {
               toast({
                 title: 'Username is already taken',
@@ -303,7 +303,7 @@ export default function TownSelection(): JSX.Element {
 
     if (!firebaseIdToken) {
       try {
-        const { isTaken } = await usersService.checkUsername(userName);
+        const isTaken = await usersService.checkUsername(userName);
         if (isTaken) {
           toast({
             title: 'Username is already taken',
