@@ -6,14 +6,20 @@ import { logError } from '../../Utils';
 
 // Service class to manage friend operations
 export default class FriendService {
+  /**
+   * Given two firebaseUIDs, save a friend request in firestore
+   *
+   * @param senderId firebaseUID of the person sending the friend request
+   * @param receiverId firebaseUID of the person receiving the request
+   * @returns the friend request object
+   */
   async sendFriendRequest(senderId: string, receiverId: string): Promise<FriendRequest> {
-    // TODO: Validate users exist
-
     if (senderId === receiverId) {
       throw new Error('Cannot send friend request to yourself');
     }
 
     // TODO: Check for existing friendship or pending request
+    await this._checkFriendRequest(senderId, receiverId);
 
     const request = new FriendRequest(senderId, receiverId, FriendRequestStatus.PENDING);
 
@@ -33,8 +39,8 @@ export default class FriendService {
     await this._deleteFriendRequest(requestId);
 
     // Clear friendship cache for these users
-    this._clearCache(request.senderId);
-    this._clearCache(request.receiverId);
+    this._clearFriendsCache(request.senderId);
+    this._clearFriendsCache(request.receiverId);
 
     return friendship;
   }
@@ -56,17 +62,23 @@ export default class FriendService {
     // Delete friendship
     await this._deleteFriendship(userId, friendId);
     // Clear cache
-    this._clearCache(userId);
-    this._clearCache(friendId);
+    this._clearFriendsCache(userId);
+    this._clearFriendsCache(friendId);
   }
 
   private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
 
+  private static _requestsCache = new Map<string, { timestamp: number; data: User[] }>();
+
   private static readonly _cacheTtl = 300 * 1000; // 5 minutes - TODO: tune this later
 
   // Clear the friends list cache for a specific user
-  private _clearCache(userId: string) {
+  private _clearFriendsCache(userId: string) {
     FriendService._friendsCache.delete(userId);
+  }
+
+  private _clearRequestsCache(userId: string) {
+    FriendService._requestsCache.delete(userId);
   }
 
   // Clear the entire cache (workaround for unit testing)
@@ -214,5 +226,19 @@ export default class FriendService {
       logError(err);
       return [];
     }
+  }
+
+  private async _checkFriendRequest(senderId: string, receiverId: string): Promise<void> {
+    const friendsList = await this.getFriends(senderId);
+    const alreadyFriends = friendsList.some(user => user.id === receiverId);
+    if (alreadyFriends) throw new Error('Users are already friends');
+    let friendRequests = await this.getPendingRequests(senderId);
+    const existingSenderRequests = friendRequests.some(request => request.senderId === receiverId);
+    friendRequests = await this.getPendingRequests(receiverId);
+    const existingReceiverRequests = friendRequests.some(
+      request => request.senderId === receiverId,
+    );
+    if (existingSenderRequests || existingReceiverRequests)
+      throw new Error('Friend Request has already been sent');
   }
 }
