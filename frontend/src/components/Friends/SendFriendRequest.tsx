@@ -2,6 +2,8 @@ import { Button, useToast } from '@chakra-ui/react';
 import React, { useState } from 'react';
 import PlayerController from '../../classes/PlayerController';
 import useTownController from '../../hooks/useTownController';
+import { ApiError } from '../../generated/client';
+import { error } from 'console';
 
 type PlayerNameProps = {
   player: PlayerController;
@@ -32,9 +34,21 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
         status: 'success',
       });
     } catch (err) {
+      console.log(err);
+      let errorMessage;
+      if (err instanceof ApiError) {
+        const body = err.body;
+        if (body && typeof body.message === 'string') {
+          errorMessage = body.message;
+        } else if (typeof err.message === 'string') {
+          errorMessage = err.message;
+        }
+      } else {
+        errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      }
       toast({
         title: 'Sending Friend Request failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: errorMessage,
         status: 'error',
       });
     }
