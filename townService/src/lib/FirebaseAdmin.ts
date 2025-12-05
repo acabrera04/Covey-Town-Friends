@@ -1,11 +1,12 @@
 import admin from 'firebase-admin';
 
 // google recommends using require for service account key, but townService was crashing
-// or jest did not like the require statement used this workaround to fix the issue
+// or jest did not like the require statement. used this workaround to fix the issue
 import dotenv from 'dotenv';
 
 dotenv.config();
 
+// Initialize & authenticate townService's Firebase & Firestore connection.
 if (!admin.apps.length) {
   admin.initializeApp({
     credential: admin.credential.cert({

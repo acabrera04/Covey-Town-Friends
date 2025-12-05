@@ -219,6 +219,11 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
 
   private _idToken: string | undefined;
 
+  /**
+   * The Firebase unique identifier representing the user in the Firestore database. Users that are not logged will
+   * not have this set.
+   * @private
+   */
   private _firebaseUID?: string;
 
   public constructor({

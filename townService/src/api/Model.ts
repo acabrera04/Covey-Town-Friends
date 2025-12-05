@@ -20,7 +20,7 @@ export interface Town {
    */
   maximumOccupancy: number;
   /**
-   * Players currently in the town
+   * The usernames of players currently in the town
    */
   players: string[];
 }
