@@ -32,6 +32,8 @@ import useLoginController from '../../hooks/useLoginController';
 export default function Login(): JSX.Element {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(!!auth.currentUser);
+  const [invalidName, setInvalidName] = useState(false);
+  const [newUserName, setNewUsername] = useState<string>('');
   const [userName, setUserName] = useState<string>('');
   const [userEmail, setUserEmail] = useState<string>('');
   const [userPassword, setUserPassword] = useState<string>('');
@@ -50,8 +52,6 @@ export default function Login(): JSX.Element {
     return () => unsubscribe();
   });
 
-  if (isLoggedIn) return <></>;
-
   const clear = () => {
     setUserEmail('');
     setUserName('');
@@ -65,6 +65,78 @@ export default function Login(): JSX.Element {
     clear();
     onClose();
   };
+
+  const checkUsername = async (newUsername?: string) => {
+    if (!auth.currentUser?.displayName) {
+      console.log('No current user logged in, unable to update username');
+      return;
+    }
+    const currentUsername =
+      newUsername?.toLowerCase() || auth.currentUser?.displayName.toLowerCase();
+    console.log(`Validating username... ${currentUsername}`);
+    try {
+      const reservedUsername = await usersService.checkAndReserve(
+        currentUsername,
+        auth.currentUser.uid,
+      );
+
+      if (reservedUsername) {
+        setInvalidName(false);
+        await updateProfile(auth.currentUser, { displayName: newUsername });
+        await auth.currentUser?.getIdToken(true);
+        return;
+      } else {
+        setInvalidName(true);
+      }
+    } catch (err) {
+      console.log(`Failed to check & reserve username: ${currentUsername}`);
+      console.log(err);
+      setInvalidName(true);
+      toast({
+        title: 'Unable to verify username',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
+
+  // Run initial username check only when the user becomes logged in (not on every render)
+  useEffect(() => {
+    if (isLoggedIn) {
+      checkUsername();
+    }
+    // intentionally run when isLoggedIn changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoggedIn]);
+
+  if (isLoggedIn) {
+    // Display this modal if the current username is not valid
+    return (
+      <>
+        <Modal isOpen={invalidName} onClose={onClose}>
+          <ModalOverlay />
+          <ModalContent>
+            <ModalBody pb={6} margin='10px' padding='5px'>
+              Woah! Your current username appears to be in use by someone else, or does not meet the
+              username requirements. No worries - you can update it here!
+              <Input
+                autoFocus
+                placeholder='New Username'
+                value={newUserName}
+                onChange={event => setNewUsername(event.target.value)}
+              />
+              <Button
+                onClick={() => {
+                  checkUsername(newUserName);
+                }}>
+                Update Username
+              </Button>
+            </ModalBody>
+          </ModalContent>
+        </Modal>
+      </>
+    );
+  }
 
   const handleGoogleLoginSignup = async () => {
     try {
@@ -124,7 +196,7 @@ export default function Login(): JSX.Element {
         return;
       }
 
-      const { isTaken } = await usersService.checkUsername(userName);
+      const isTaken = await usersService.checkUsername(userName);
       if (isTaken) {
         toast({
           title: 'Username is already taken',
@@ -143,6 +215,7 @@ export default function Login(): JSX.Element {
           email: userEmail,
           photoURL: '',
         });
+        await auth.currentUser?.getIdToken(true);
       }
 
       toast({
