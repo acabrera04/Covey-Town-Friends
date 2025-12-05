@@ -10,24 +10,64 @@ export default class UserService {
    */
   async isUsernameTaken(username: string, excludeUserId?: string): Promise<boolean> {
     try {
-      const usersRef = db.collection('users');
-      const query = usersRef.where('displayName', '==', username);
-      const snapshot = await query.get();
-      if (snapshot.empty) {
-        return false;
-      }
-
-      // if we find a match make sure its not the user we are updating
-      // as in we don't want to mark our own username as taken
-      if (excludeUserId) {
-        return snapshot.docs.some(doc => doc.id !== excludeUserId);
-      }
-
+      await db.runTransaction(async transaction => {
+        const usernameRef = db.collection('usernames').doc(username.toLowerCase());
+        const usernameDoc = await transaction.get(usernameRef);
+        if (usernameDoc.exists) {
+          const data = usernameDoc.data();
+          if (data === undefined) {
+            throw new Error(
+              'Unable to get userId from the document when checking username availability',
+            );
+          }
+          if (data.userId !== excludeUserId) {
+            throw new Error('Username already taken');
+          }
+        }
+      });
       return true;
     } catch (err) {
       logError(err);
       throw new Error('Failed to check username availability');
     }
+  }
+
+  /**
+   * Checks the availability of a username, reserves it if it's available, and deleted the oldUsername if one is passed.
+   * Rturns true if the username is successfully reserved, or if it is already owned by the specified userId
+   * @param username
+   * @param userId
+   * @param oldUsername
+   * @returns
+   */
+  async checkAndReserve(username: string, userId: string, oldUsername?: string): Promise<boolean> {
+    try {
+      await db.runTransaction(async transaction => {
+        console.log(`Checking for doc with username ${username}`);
+        const usernameRef = db.collection('usernames').doc(username.toLowerCase());
+        const usernameDoc = await transaction.get(usernameRef);
+        if (usernameDoc.exists) {
+          console.log(`Doc with username ${username} was found`);
+          const data = usernameDoc.data();
+          if (data === undefined || data.userId !== userId) {
+            console.log(`userId does not match existing username record!`);
+            throw new Error('userId does not match existing username record!');
+          }
+        } else {
+          console.log(`Doc with username ${username} was NOT found, reserving now`);
+          transaction.set(usernameRef, { userId });
+        }
+        // If an oldUsername is passed, delete its document
+        if (oldUsername) {
+          const oldUsernameRef = db.collection('usernames').doc(oldUsername.toLowerCase());
+          transaction.delete(oldUsernameRef);
+        }
+        return true;
+      });
+    } catch {
+      return false;
+    }
+    return true;
   }
 
   /**

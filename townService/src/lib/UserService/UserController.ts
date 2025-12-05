@@ -23,9 +23,23 @@ export class UserController extends Controller {
   public async checkUsername(
     @Path() username: string,
     @Query() excludeUserId?: string,
-  ): Promise<UsernameCheckResponse> {
+  ): Promise<boolean> {
     const isTaken = await this._userService.isUsernameTaken(username, excludeUserId);
-    return { isTaken };
+    return isTaken;
+  }
+
+  @Get('checkAndReserve/{username}')
+  public async checkAndReserve(
+    @Path() username: string,
+    @Query() userId: string,
+    @Query() oldUsername?: string,
+  ): Promise<boolean> {
+    const successfullyReserved = await this._userService.checkAndReserve(
+      username,
+      userId,
+      oldUsername,
+    );
+    return successfullyReserved;
   }
 
   @Post('profile')
