@@ -17,6 +17,10 @@ import {
   Th,
   Thead,
   ToastId,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalBody,
   Tr,
   useToast,
 } from '@chakra-ui/react';
@@ -25,7 +29,7 @@ import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
 import { auth } from '../../lib/firebase';
-import { onAuthStateChanged, onIdTokenChanged, updateProfile } from 'firebase/auth';
+import { onIdTokenChanged, updateProfile } from 'firebase/auth';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -41,7 +45,52 @@ export default function TownSelection(): JSX.Element {
   const { setTownController, townsService, friendsService, usersService } = loginController;
   const { connect: videoConnect } = useVideoContext();
   const [friends, setFriends] = useState<string[]>([]);
-  const [hasSavedProfile, setHasSavedProfile] = useState<boolean>(false);
+  const [invalidName, setInvalidName] = useState(false);
+  const [newUserName, setNewUsername] = useState<string>('');
+
+  const toast = useToast();
+
+  const checkUsername = async (newUsername?: string) => {
+    if (!auth.currentUser?.displayName) {
+      console.log('No current user logged in, unable to update username');
+      return;
+    }
+    const thisUsername = newUsername?.toLowerCase() || auth.currentUser?.displayName.toLowerCase();
+    console.log(`Validating username... ${thisUsername}`);
+    try {
+      const reservedUsername = await usersService.checkAndReserve(
+        thisUsername,
+        auth.currentUser.uid,
+      );
+
+      if (reservedUsername) {
+        setInvalidName(false);
+        await updateProfile(auth.currentUser, { displayName: newUsername });
+        await auth.currentUser?.getIdToken(true);
+        return;
+      } else {
+        setInvalidName(true);
+      }
+    } catch (err) {
+      console.log(`Failed to check & reserve username: ${thisUsername}`);
+      console.log(err);
+      setInvalidName(true);
+      toast({
+        title: 'Unable to verify username',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
+
+  // Run initial username check only when the user becomes logged in (not on every render)
+  useEffect(() => {
+    if (firebaseIdToken) {
+      checkUsername();
+    }
+    // intentionally run when isLoggedIn changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseIdToken]);
 
   useEffect(() => {
     if (firebaseIdToken) {
@@ -53,8 +102,6 @@ export default function TownSelection(): JSX.Element {
     }
   }, [firebaseIdToken, friendsService]);
 
-  const toast = useToast();
-
   useEffect(() => {
     const unsubscribe = onIdTokenChanged(auth, async user => {
       setIsAuthLoading(true);
@@ -63,11 +110,9 @@ export default function TownSelection(): JSX.Element {
           const idToken = await user.getIdToken();
 
           if (user.displayName) {
-            setHasSavedProfile(true);
             setUserName(user.displayName);
             setUpdateUserName(user.displayName);
           } else {
-            setHasSavedProfile(false);
             setUserName('');
             setUpdateUserName('');
           }
@@ -141,13 +186,6 @@ export default function TownSelection(): JSX.Element {
         }
 
         await updateProfile(auth.currentUser, { displayName: updateUserName });
-        await usersService.saveUserProfile({
-          userId: auth.currentUser.uid,
-          displayName: updateUserName,
-          email: auth.currentUser.email || '',
-          photoURL: auth.currentUser.photoURL || '',
-        });
-        setHasSavedProfile(true);
       }
       setUserName(updateUserName);
       toast({
@@ -403,6 +441,27 @@ export default function TownSelection(): JSX.Element {
   return (
     <>
       <form>
+        <Modal isOpen={invalidName} onClose={() => {}}>
+          <ModalOverlay />
+          <ModalContent>
+            <ModalBody pb={6} margin='10px' padding='5px'>
+              Woah! Your current username appears to be in use by someone else, or does not meet the
+              username requirements. No worries - you can update it here!
+              <Input
+                autoFocus
+                placeholder='New Username'
+                value={newUserName}
+                onChange={event => setNewUsername(event.target.value)}
+              />
+              <Button
+                onClick={() => {
+                  checkUsername(newUserName);
+                }}>
+                Update Username
+              </Button>
+            </ModalBody>
+          </ModalContent>
+        </Modal>
         <Stack>
           {isAuthLoading ? (
             <Button isLoading variant='outline'>
@@ -432,7 +491,7 @@ export default function TownSelection(): JSX.Element {
               <Box p='4' borderWidth='1px' borderRadius='lg' width='100%' margin='10px'>
                 <Flex justify='space-between' align='center'>
                   <Heading as='h2' size='lg'>
-                    {firebaseIdToken ? (hasSavedProfile ? 'Update' : 'Save') : 'Select a'} username
+                    {firebaseIdToken ? 'Update' : 'Select a'} username
                   </Heading>
                 </Flex>
                 <FormControl>
@@ -449,7 +508,7 @@ export default function TownSelection(): JSX.Element {
                   />
                   {firebaseIdToken ? (
                     <Button onClick={handleUpdateUsername} variant='outline' margin='2px'>
-                      {hasSavedProfile ? 'Update' : 'Save Username'}
+                      Update
                     </Button>
                   ) : (
                     <></>
@@ -492,7 +551,7 @@ export default function TownSelection(): JSX.Element {
                   data-testid='newTownButton'
                   onClick={handleCreate}
                   isLoading={isJoining}
-                  disabled={isJoining || (!!firebaseIdToken && !hasSavedProfile)}>
+                  disabled={isJoining || invalidName}>
                   Create
                 </Button>
               </Box>
@@ -521,7 +580,7 @@ export default function TownSelection(): JSX.Element {
                   data-testid='joinTownByIDButton'
                   onClick={() => handleJoin(townIDToJoin)}
                   isLoading={isJoining}
-                  disabled={isJoining || (!!firebaseIdToken && !hasSavedProfile)}>
+                  disabled={isJoining || invalidName}>
                   Connect
                 </Button>
               </Flex>
@@ -562,7 +621,7 @@ export default function TownSelection(): JSX.Element {
                               disabled={
                                 town.currentOccupancy >= town.maximumOccupancy ||
                                 isJoining ||
-                                (!!firebaseIdToken && !hasSavedProfile)
+                                invalidName
                               }
                               isLoading={isJoining}>
                               Connect
