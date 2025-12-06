@@ -25,6 +25,7 @@ const mockSignInWithEmailAndPassword = jest.fn();
 const mockCreateUserWithEmailAndPassword = jest.fn();
 const mockUpdateProfile = jest.fn();
 const mockSendPasswordResetEmail = jest.fn();
+const mockDeleteUser = jest.fn();
 
 jest.mock('firebase/auth', () => {
   return {
@@ -34,6 +35,7 @@ jest.mock('firebase/auth', () => {
     createUserWithEmailAndPassword: (...args: any[]) => mockCreateUserWithEmailAndPassword(...args),
     updateProfile: (...args: any[]) => mockUpdateProfile(...args),
     sendPasswordResetEmail: (...args: any[]) => mockSendPasswordResetEmail(...args),
+    deleteUser: (...args: any[]) => mockDeleteUser(...args),
 
     onAuthStateChanged: jest.fn((_auth, callback) => {
       callback(null);
@@ -44,6 +46,14 @@ jest.mock('firebase/auth', () => {
 
 jest.mock('../../lib/firebase', () => ({
   auth: { currentUser: null },
+}));
+
+// Provide a mock implementation for the LoginController hook used by the component.
+// The component expects `usersService.checkUsername` during signup flows.
+const mockCheckUsername = jest.fn().mockResolvedValue(false);
+jest.mock('../../hooks/useLoginController', () => ({
+  __esModule: true,
+  default: () => ({ usersService: { checkUsername: mockCheckUsername } }),
 }));
 
 const renderLogin = () =>
@@ -194,7 +204,7 @@ describe('Signup component', () => {
       fireEvent.change(confirmInput, { target: { value: 'secret123' } });
 
       mockCreateUserWithEmailAndPassword.mockResolvedValue({});
-      (firebase.auth.currentUser as any) = {};
+      (firebase.auth.currentUser as any) = { getIdToken: jest.fn().mockResolvedValue('id-token') };
 
       fireEvent.click(screen.getByTestId('loginButton'));
 
