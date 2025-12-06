@@ -23,6 +23,7 @@ import {
   ModalBody,
   Tr,
   useToast,
+  ModalHeader,
 } from '@chakra-ui/react';
 import { Town } from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
@@ -52,11 +53,18 @@ export default function TownSelection(): JSX.Element {
 
   const checkUsername = async (newUsername?: string) => {
     if (!auth.currentUser?.displayName) {
-      console.log('No current user logged in, unable to update username');
       return;
     }
     const thisUsername = newUsername?.toLowerCase() || auth.currentUser?.displayName.toLowerCase();
     console.log(`Validating username... ${thisUsername}`);
+    if (thisUsername.length < 4) {
+      toast({
+        title: 'Username must be at least 4 characters!',
+        description: 'You may update it now',
+      });
+      setInvalidName(true);
+      return;
+    }
     try {
       const reservedUsername = await usersService.checkAndReserve(
         thisUsername,
@@ -69,6 +77,10 @@ export default function TownSelection(): JSX.Element {
         await auth.currentUser?.getIdToken(true);
         return;
       } else {
+        toast({
+          title: 'That username appears to be taken already',
+          description: 'Try a new one!',
+        });
         setInvalidName(true);
       }
     } catch (err) {
@@ -444,10 +456,15 @@ export default function TownSelection(): JSX.Element {
         <Modal isOpen={invalidName} onClose={() => {}}>
           <ModalOverlay />
           <ModalContent>
-            <ModalBody pb={6} margin='10px' padding='5px'>
-              Woah! Your current username appears to be in use by someone else, or does not meet the
-              username requirements. No worries - you can update it here!
+            <ModalHeader>Just one sec....</ModalHeader>
+            <ModalBody pb={6}>
+              Your current username appears to be in use by someone else, or it does not meet the
+              username requirements.
+              <br />
+              No worries - you can update it here:
               <Input
+                marginBottom='13px'
+                marginTop='13px'
                 autoFocus
                 placeholder='New Username'
                 value={newUserName}

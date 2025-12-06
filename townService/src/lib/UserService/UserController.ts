@@ -8,10 +8,6 @@ interface CreateUserRequest {
   photoURL?: string;
 }
 
-interface UsernameCheckResponse {
-  isTaken: boolean;
-}
-
 @Route('users')
 @Tags('users')
 // TSOA (which we use to generate the REST API from this file) does not support default exports, so the controller can't be a default export.

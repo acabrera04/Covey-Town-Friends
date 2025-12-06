@@ -9,11 +9,16 @@ export default class UserService {
    * @returns true if the username is taken, false otherwise
    */
   async isUsernameTaken(username: string, excludeUserId?: string): Promise<boolean> {
+    let isTaken = true;
     try {
       await db.runTransaction(async transaction => {
         const usernameRef = db.collection('usernames').doc(username.toLowerCase());
         const usernameDoc = await transaction.get(usernameRef);
         if (usernameDoc.exists) {
+          if (!excludeUserId) {
+            isTaken = true;
+            return;
+          }
           const data = usernameDoc.data();
           if (data === undefined) {
             throw new Error(
@@ -24,12 +29,13 @@ export default class UserService {
             throw new Error('Username already taken');
           }
         }
+        isTaken = false;
       });
-      return true;
     } catch (err) {
       logError(err);
-      throw new Error('Failed to check username availability');
+      return true;
     }
+    return isTaken;
   }
 
   /**
@@ -41,20 +47,19 @@ export default class UserService {
    * @returns
    */
   async checkAndReserve(username: string, userId: string, oldUsername?: string): Promise<boolean> {
+    if (username.length < 4) {
+      return false;
+    }
     try {
       await db.runTransaction(async transaction => {
-        console.log(`Checking for doc with username ${username}`);
         const usernameRef = db.collection('usernames').doc(username.toLowerCase());
         const usernameDoc = await transaction.get(usernameRef);
         if (usernameDoc.exists) {
-          console.log(`Doc with username ${username} was found`);
           const data = usernameDoc.data();
           if (data === undefined || data.userId !== userId) {
-            console.log(`userId does not match existing username record!`);
             throw new Error('userId does not match existing username record!');
           }
         } else {
-          console.log(`Doc with username ${username} was NOT found, reserving now`);
           transaction.set(usernameRef, { userId });
         }
         // If an oldUsername is passed, delete its document
