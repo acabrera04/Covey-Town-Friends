@@ -12,6 +12,8 @@ const mockSetTownController = jest.fn();
 const mockListTowns = jest.fn();
 const mockCreateTown = jest.fn();
 const mockGetFriends = jest.fn();
+const mockCheckUsername = jest.fn();
+const mockCheckAndReserve = jest.fn();
 const mockLoginController = {
   setTownController: mockSetTownController,
   townsService: {
@@ -20,6 +22,10 @@ const mockLoginController = {
   },
   friendsService: {
     getFriends: mockGetFriends,
+  },
+  usersService: {
+    checkUsername: mockCheckUsername,
+    checkAndReserve: mockCheckAndReserve,
   },
 };
 jest.mock('../../hooks/useLoginController', () => ({
@@ -63,11 +69,15 @@ jest.mock('../../lib/firebase', () => ({
   db: {},
 }));
 
-// onAuthStateChanged and Firestore helpers
+// onAuthStateChanged / onIdTokenChanged and Firestore helpers
 const mockOnAuthStateChanged = jest.fn();
 jest.mock('firebase/auth', () => ({
   __esModule: true,
+  // Some components use onAuthStateChanged in older code, others use onIdTokenChanged.
+  // Route both to the same mock so tests can control authentication callbacks consistently.
   onAuthStateChanged: (...args: unknown[]) => mockOnAuthStateChanged(...args),
+  onIdTokenChanged: (...args: unknown[]) => mockOnAuthStateChanged(...args),
+  updateProfile: jest.fn().mockResolvedValue(undefined),
 }));
 
 const mockDoc = jest.fn();
