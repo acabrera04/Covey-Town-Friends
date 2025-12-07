@@ -66,12 +66,12 @@ export default function TownSelection(): JSX.Element {
       return;
     }
     try {
-      const reservedUsername = await usersService.checkAndReserve(
+      const usernameReserved = await usersService.checkAndReserve(
         thisUsername,
         auth.currentUser.uid,
       );
 
-      if (reservedUsername) {
+      if (usernameReserved) {
         setInvalidName(false);
         await updateProfile(auth.currentUser, { displayName: newUsername });
         await auth.currentUser?.getIdToken(true);
@@ -190,8 +190,13 @@ export default function TownSelection(): JSX.Element {
         return;
       }
       if (auth.currentUser) {
-        const isTaken = await usersService.checkUsername(updateUserName, auth.currentUser.uid);
-        if (isTaken) {
+        // Pass old username as well to remove its record
+        const usernameReserved = await usersService.checkAndReserve(
+          updateUserName,
+          auth.currentUser.uid,
+          userName,
+        );
+        if (!usernameReserved) {
           toast({
             title: 'Username is already taken',
             description: `Please choose a different username`,

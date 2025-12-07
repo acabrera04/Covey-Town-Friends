@@ -3,6 +3,28 @@ import { logError } from '../../Utils';
 
 export default class UserService {
   /**
+   *
+   * @param newUsername
+   * @param oldUsername
+   * @returns
+   */
+  private async _reserveUsername(
+    newUsername: string,
+    userId: string,
+    oldUsername?: string,
+  ): Promise<boolean> {
+    await db.runTransaction(async transaction => {
+      const usernameRef = db.collection('usernames').doc(newUsername.toLowerCase());
+      transaction.set(usernameRef, { userId });
+      if (oldUsername) {
+        const oldUsernameRef = db.collection('usernames').doc(oldUsername.toLowerCase());
+        transaction.delete(oldUsernameRef);
+      }
+    });
+    return true;
+  }
+
+  /**
    * Check if a username is already taken by another user.
    * @param username The username to check
    * @param excludeUserId (Optional) User ID to exclude from the check (i.e. updating own profile)
@@ -51,28 +73,12 @@ export default class UserService {
       return false;
     }
     try {
-      await db.runTransaction(async transaction => {
-        const usernameRef = db.collection('usernames').doc(username.toLowerCase());
-        const usernameDoc = await transaction.get(usernameRef);
-        if (usernameDoc.exists) {
-          const data = usernameDoc.data();
-          if (data === undefined || data.userId !== userId) {
-            throw new Error('userId does not match existing username record!');
-          }
-        } else {
-          transaction.set(usernameRef, { userId });
-        }
-        // If an oldUsername is passed, delete its document
-        if (oldUsername) {
-          const oldUsernameRef = db.collection('usernames').doc(oldUsername.toLowerCase());
-          transaction.delete(oldUsernameRef);
-        }
-        return true;
-      });
+      await this.isUsernameTaken(username, userId);
+      await this._reserveUsername(username, userId, oldUsername);
+      return true;
     } catch {
       return false;
     }
-    return true;
   }
 
   /**
