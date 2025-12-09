@@ -21,8 +21,9 @@ import { auth } from '../../lib/firebase';
 export default function UserFriendsRequestslist(): JSX.Element {
   const loginController = useLoginController();
   const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
-  const { friendsService } = loginController;
+  const { friendsService, usersService } = loginController;
   const [requests, setRequests] = useState<FriendRequestSerialized[]>([]);
+  const [usernames, setUsernames] = useState<Record<string, string>>({});
 
   const toast = useToast();
 
@@ -33,6 +34,33 @@ export default function UserFriendsRequestslist(): JSX.Element {
       });
     }
   }, [firebaseIdToken, friendsService]);
+
+  useEffect(() => {
+    const fetchUsernames = async () => {
+      const uniqueSenderIds = Array.from(new Set(requests.map(r => r.senderId)));
+      const newUsernames: Record<string, string> = {};
+
+      await Promise.all(
+        uniqueSenderIds.map(async senderId => {
+          if (usernames[senderId]) return;
+          try {
+            const name = await usersService.getUsernameById(senderId);
+            if (name) {
+              newUsernames[senderId] = name;
+            }
+          } catch (err) {
+            // Ignore errors
+          }
+        }),
+      );
+
+      if (Object.keys(newUsernames).length > 0) {
+        setUsernames(prev => ({ ...prev, ...newUsernames }));
+      }
+    };
+
+    fetchUsernames();
+  }, [requests, usersService, usernames]);
 
   useEffect(() => {
     updateRequests();
@@ -101,7 +129,7 @@ export default function UserFriendsRequestslist(): JSX.Element {
               .map(request => {
                 return (
                   <Tr key={request.id}>
-                    <Td role='cell'>{request.senderId}</Td>
+                    <Td role='cell'>{usernames[request.senderId] || request.senderId}</Td>
                     <Td role='cell'>
                       <Stack direction='row' spacing='2'>
                         <Button size='xs' onClick={() => handleAcceptRequest(request.id)}>
