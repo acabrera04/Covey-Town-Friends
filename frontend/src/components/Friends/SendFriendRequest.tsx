@@ -65,8 +65,17 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
     !player.firebaseUID ||
     player.firebaseUID === ourPlayer.firebaseUID ||
     friends.includes(player.firebaseUID)
-  )
+  ) {
+    if (player.firebaseUID && friends.includes(player.firebaseUID) && sentRequestid) {
+      toast({
+        title: 'Friendship Accepted!',
+        description: `${player.userName} accepted your friend request! You are now friends!`,
+        status: 'success',
+      });
+      setSentRequestid('');
+    }
     return <></>;
+  }
 
   const handleSendFriendRequest = async () => {
     try {
@@ -82,6 +91,7 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
           description: `${player.userName} already sent you a friend request! You are now friends!`,
           status: 'success',
         });
+        setReceivedRequestId('');
         return;
       }
       const request = await coveyTownController.sendFriendRequest(

@@ -1,6 +1,4 @@
 import { Filter } from 'firebase-admin/firestore';
-import { log } from 'console';
-import { receiveMessageOnPort } from 'worker_threads';
 import FriendServiceError from '../../FriendServiceError';
 import { FriendRequest, FriendRequestStatus } from './FriendRequest';
 import { Friendship } from './Friendship';
@@ -156,9 +154,7 @@ export default class FriendService {
 
       querySnapshot.forEach(requestDoc => {
         const requestData = requestDoc.data();
-        log(
-          `id=${requestDoc.id}, senderId=${requestData.senderId}, receiverId=${requestData.receiverId}, status=${requestData.status}, createdAt=${requestData.createdAt}`,
-        );
+
         const requestRecord = new FriendRequest(
           requestData.senderId ?? '',
           requestData.receiverId ?? '',
