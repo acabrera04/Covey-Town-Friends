@@ -81,6 +81,15 @@ const useStyles = makeStyles((theme: Theme) => ({
       padding: '2em',
     },
   },
+  friends_list_content:{
+    background: 'white',
+    width: '100%',
+    padding: '1em',
+    flex: 1,
+    [theme.breakpoints.down('sm')]: {
+        padding: '2em',
+    },
+  },
   title: {
     color: 'white',
     margin: '1em 0 0',
@@ -108,8 +117,8 @@ const IntroContainer = (props: IntroContainerProps) => {
       </div>
       <div className={[classes.container, classes.friendslistContainer].join(' ')}>
         <div className={[classes.innerContainer, classes.friendslistInnerContainer].join(' ')}>
-          <div className={classes.content}>
-            <UserFriendslist></UserFriendslist>
+          <div className={classes.friends_list_content}>
+            <UserFriendslist/>
           </div>
         </div>
       </div>

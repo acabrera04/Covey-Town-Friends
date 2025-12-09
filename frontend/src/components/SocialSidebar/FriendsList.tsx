@@ -58,18 +58,27 @@ export default function UserFriendslist(): JSX.Element {
   }, [firebaseIdToken, friendsService]);
   if (!isLoggedIn) return <></>;
 
+  // TODO Implement remove button functionality
+
   // TODO Only show friends list when a user is logged in ^ that doesn't work at the moment
   return (
     <>
       <Box>
         <Table>
           <TableCaption placement='top'>Friends List</TableCaption>
+          <Thead>
+            <Tr>
+              <Th>Friends</Th>
+              <Th>Actions</Th>
+            </Tr>
+          </Thead>
           <Tbody>
             {friends.map(friend => {
               return (
                 // TODO Change key to firebaseUID once those changes are merged
                 <Tr key={friend.id}>
                   <Td role='cell'>{friend.displayName}</Td>
+                  <Td role='button'>Remove</Td>
                 </Tr>
               );
             })}
