@@ -1,4 +1,4 @@
-import { Box, Button, Heading, Table, Thead, Tr, Th, Td, Tbody } from '@chakra-ui/react';
+import { Box, Button, Heading, Table, Thead, Tr, Th, Td, Tbody, useToast } from '@chakra-ui/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
 import { auth } from '../../lib/firebase';
@@ -14,10 +14,12 @@ export default function UserFriendslist(): JSX.Element {
   const { friendsService } = loginController;
   const [friends, setFriends] = useState<UserSerialized[]>([]);
 
+  const toast = useToast();
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async user => {
       if (user) {
-        const idToken = await user.getIdToken();
+        const idToken = user.uid;
         setFirebaseIdToken(idToken);
       } else {
         setFirebaseIdToken('');
@@ -26,7 +28,6 @@ export default function UserFriendslist(): JSX.Element {
     return () => unsubscribe();
   });
 
-  // TODO Continuously grab new friends to update the friends list
   const updateFriendsList = useCallback(() => {
     if (firebaseIdToken) {
       friendsService.getFriends(auth.currentUser?.uid || '').then(friendList => {
@@ -39,15 +40,25 @@ export default function UserFriendslist(): JSX.Element {
 
   useEffect(() => {
     updateFriendsList();
-    const timer = setInterval(updateFriendsList, 5000);
+    const timer = setInterval(updateFriendsList, 2000);
     return () => {
       clearInterval(timer);
     };
   }, [updateFriendsList]);
 
-  // TODO Implement remove button functionality (Delete the eslint disable when done)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const handleRemoveFriend = async (friendFirebaseUid?: string): Promise<void> => {};
+  const handleRemoveFriend = async (friendFirebaseUid?: string): Promise<void> => {
+    try {
+      if (firebaseIdToken && friendFirebaseUid)
+        await friendsService.removeFriend(firebaseIdToken, friendFirebaseUid);
+      else throw new Error('Users is not logged in');
+    } catch (err) {
+      toast({
+        title: 'Removing friend faied',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
 
   return (
     <>
@@ -65,7 +76,6 @@ export default function UserFriendslist(): JSX.Element {
           <Tbody>
             {friends.map(friend => {
               return (
-                // TODO Change key to firebaseUID once those changes are merged
                 <Tr key={friend.id}>
                   <Td role='cell'>{friend.displayName}</Td>
                   <Td role='cell'>
