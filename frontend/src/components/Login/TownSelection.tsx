@@ -328,12 +328,13 @@ export default function TownSelection(): JSX.Element {
     },
     [
       userName,
-      loginController,
       firebaseIdToken,
+      loginController,
       videoConnect,
       setTownController,
       toast,
       usersService,
+      usernameErrorToast,
     ],
   );
 
