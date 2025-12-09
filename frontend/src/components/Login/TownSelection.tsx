@@ -95,6 +95,14 @@ export default function TownSelection(): JSX.Element {
     }
   };
 
+  const usernameErrorToast = () => {
+    toast({
+      title: 'Username is already taken',
+      description: `Please choose a different username`,
+      status: 'error',
+    });
+  };
+
   // Run initial username check only when the user becomes logged in (not on every render)
   useEffect(() => {
     if (firebaseIdToken) {
@@ -197,11 +205,7 @@ export default function TownSelection(): JSX.Element {
           userName,
         );
         if (!usernameReserved) {
-          toast({
-            title: 'Username is already taken',
-            description: `Please choose a different username`,
-            status: 'error',
-          });
+          usernameErrorToast();
           return;
         }
 
@@ -247,11 +251,7 @@ export default function TownSelection(): JSX.Element {
           try {
             const isTaken = await usersService.checkUsername(userName);
             if (isTaken) {
-              toast({
-                title: 'Username is already taken',
-                description: `Please choose a different username`,
-                status: 'error',
-              });
+              usernameErrorToast();
               return;
             }
           } catch (err) {
