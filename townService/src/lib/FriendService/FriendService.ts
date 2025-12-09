@@ -58,7 +58,10 @@ export default class FriendService {
   }
 
   async cancelFriendRequest(requestId: string) {
+    const request = await this._getFriendRequest(requestId);
     await this._deleteFriendRequest(requestId);
+    this._clearRequestsCache(await request.senderId);
+    this._clearRequestsCache(await request.receiverId);
   }
 
   async removeFriend(userId: string, friendId: string): Promise<void> {
