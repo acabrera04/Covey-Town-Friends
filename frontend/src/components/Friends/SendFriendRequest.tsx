@@ -10,6 +10,7 @@ type PlayerNameProps = {
 export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Element {
   const [isSent, setIsSent] = useState<boolean>(false);
   const [friends, setFriends] = useState<string[]>([]);
+  const [sentRequests, setRequests] = useState<string[]>([]);
   const coveyTownController = useTownController();
   const ourPlayer = coveyTownController.ourPlayer;
 
@@ -19,12 +20,14 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
   useEffect(() => {
     if (ourPlayer.firebaseUID) {
       coveyTownController.getFriends().then(friendList => {
-        setFriends(friendList.map(f => f.displayName));
+        setFriends(friendList.map(f => f.id));
       });
     } else {
       setFriends([]);
     }
   }, [ourPlayer, coveyTownController]);
+
+  // TODO Check if friend requests already exist
 
   // Only show these components if the user is logged in or is not our user, the other player is not logged in, or if the users are not friends
   if (
