@@ -112,6 +112,69 @@ export default function TownSelection(): JSX.Element {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firebaseIdToken]);
 
+  const toast = useToast();
+
+  const checkUsername = async (newUsername?: string) => {
+    if (!auth.currentUser?.displayName) {
+      return;
+    }
+    const thisUsername = newUsername?.toLowerCase() || auth.currentUser?.displayName.toLowerCase();
+    console.log(`Validating username... ${thisUsername}`);
+    if (thisUsername.length < 4) {
+      toast({
+        title: 'Username must be at least 4 characters!',
+        description: 'You may update it now',
+      });
+      setInvalidName(true);
+      return;
+    }
+    try {
+      const usernameReserved = await usersService.checkAndReserve(
+        thisUsername,
+        auth.currentUser.uid,
+      );
+
+      if (usernameReserved) {
+        setInvalidName(false);
+        await updateProfile(auth.currentUser, { displayName: newUsername });
+        await auth.currentUser?.getIdToken(true);
+        return;
+      } else {
+        toast({
+          title: 'That username appears to be taken already',
+          description: 'Try a new one!',
+        });
+        setInvalidName(true);
+      }
+    } catch (err) {
+      console.log(`Failed to check & reserve username: ${thisUsername}`);
+      console.log(err);
+      setInvalidName(true);
+      toast({
+        title: 'Unable to verify username',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
+
+  const usernameErrorToast = () => {
+    toast({
+      title: 'Username is already taken',
+      description: `Please choose a different username`,
+      status: 'error',
+    });
+  };
+
+  // Run initial username check only when the user becomes logged in (not on every render)
+  useEffect(() => {
+    if (firebaseIdToken) {
+      checkUsername();
+    }
+    // intentionally run when isLoggedIn changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseIdToken]);
+
   const updateFriends = useCallback(() => {
     if (firebaseIdToken) {
       friendsService.getFriends(auth.currentUser?.uid || '').then(friendList => {
