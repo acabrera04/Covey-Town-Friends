@@ -19,13 +19,16 @@ export default class PlayerController extends (EventEmitter as new () => TypedEm
 
   private readonly _userName: string;
 
+  private readonly _firebaseUID?: string;
+
   public gameObjects?: PlayerGameObjects;
 
-  constructor(id: string, userName: string, location: PlayerLocation) {
+  constructor(id: string, userName: string, location: PlayerLocation, firebaseUID?: string) {
     super();
     this._id = id;
     this._userName = userName;
     this._location = location;
+    this._firebaseUID = firebaseUID;
   }
 
   set location(newLocation: PlayerLocation) {
@@ -46,8 +49,17 @@ export default class PlayerController extends (EventEmitter as new () => TypedEm
     return this._id;
   }
 
+  get firebaseUID(): string | undefined {
+    return this._firebaseUID;
+  }
+
   toPlayerModel(): PlayerModel {
-    return { id: this.id, userName: this.userName, location: this.location };
+    return {
+      id: this.id,
+      userName: this.userName,
+      location: this.location,
+      firebaseUID: this._firebaseUID,
+    };
   }
 
   private _updateGameComponentLocation() {
@@ -84,6 +96,11 @@ export default class PlayerController extends (EventEmitter as new () => TypedEm
   }
 
   static fromPlayerModel(modelPlayer: PlayerModel): PlayerController {
-    return new PlayerController(modelPlayer.id, modelPlayer.userName, modelPlayer.location);
+    return new PlayerController(
+      modelPlayer.id,
+      modelPlayer.userName,
+      modelPlayer.location,
+      modelPlayer.firebaseUID,
+    );
   }
 }

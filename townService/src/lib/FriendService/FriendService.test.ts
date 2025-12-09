@@ -106,7 +106,7 @@ describe('friendFuncs.getFriends', () => {
     extendedFriendFuncs._getUsersByIds = jest
       .fn()
       .mockImplementation(async (ids: string[]) =>
-        ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+        ids.map(id => new User('', '', id, new Date(), new Date(), '')),
       );
 
     const friends = await friendFuncs.getFriends(mockUID);
@@ -135,7 +135,7 @@ describe('friendFuncs.getFriends', () => {
     extendedFriendFuncs._getUsersByIds = jest
       .fn()
       .mockImplementation(async (ids: string[]) =>
-        ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+        ids.map(id => new User('', '', id, new Date(), new Date(), '')),
       );
 
     const friends = await friendFuncs.getFriends(mockUID);
@@ -165,7 +165,7 @@ describe('friendFuncs.getFriends', () => {
       extendedFriendFuncs._getUsersByIds = jest
         .fn()
         .mockImplementation(async (ids: string[]) =>
-          ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+          ids.map(id => new User('', '', id, new Date(), new Date(), '')),
         );
 
       // initial call - should query Firestore
@@ -190,7 +190,7 @@ describe('friendFuncs.getFriends', () => {
       extendedFriendFuncs._getUsersByIds = jest
         .fn()
         .mockImplementation(async (ids: string[]) =>
-          ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+          ids.map(id => new User('', '', id, new Date(), new Date(), '')),
         );
 
       // Mock Date.now
@@ -230,7 +230,7 @@ describe('friendFuncs.getFriends', () => {
       extendedFriendFuncs._getUsersByIds = jest
         .fn()
         .mockImplementation(async (ids: string[]) =>
-          ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+          ids.map(id => new User('', '', id, new Date(), new Date(), '')),
         );
 
       // initial call - should query Firestore
@@ -376,7 +376,7 @@ describe('friendFuncs.acceptFriendRequest', () => {
     extendedFriendFuncs._getUsersByIds = jest
       .fn()
       .mockImplementation(async (ids: string[]) =>
-        ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+        ids.map(id => new User('', '', id, new Date(), new Date(), '')),
       );
 
     // Populate cache
@@ -594,7 +594,7 @@ describe('friendFuncs.removeFriend', () => {
     extendedFriendFuncs._getUsersByIds = jest
       .fn()
       .mockImplementation(async (ids: string[]) =>
-        ids.map(id => new User('', '', new Date(), new Date(), '', id)),
+        ids.map(id => new User('', '', id, new Date(), new Date(), '')),
       );
 
     // Populate cache for both users

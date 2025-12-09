@@ -606,9 +606,8 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
    * Send a friend request to another user
    * @param receiverId The ID of the user to send the request to
    */
-  async sendFriendRequest(receiverId: string) {
-    const senderId = this.userID; // Using userID from the authenticated session
-    await this._friendsService.sendFriendRequest({
+  async sendFriendRequest(senderId: string, receiverId: string) {
+    return this._friendsService.sendFriendRequest({
       senderId,
       receiverId,
     });
@@ -651,6 +650,13 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
    */
   async getFriends() {
     return this._friendsService.getFriends(this._firebaseUID || this.userID);
+  }
+
+  /**
+   * Get the list of friend requests for the current user
+   */
+  async getFriendRequests() {
+    return this._friendsService.getPendingRequests(this._firebaseUID || this.userID);
   }
 
   /**

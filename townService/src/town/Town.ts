@@ -133,7 +133,6 @@ export default class Town {
     }
 
     const newPlayer = new Player(userName, socket.to(this._townID));
-
     // saves the firebase UID to the player object for future reference
     if (firebaseUID) {
       newPlayer.firebaseUID = firebaseUID;

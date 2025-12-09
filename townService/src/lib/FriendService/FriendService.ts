@@ -1,3 +1,5 @@
+import { Filter } from 'firebase-admin/firestore';
+import FriendServiceError from '../../FriendServiceError';
 import { FriendRequest, FriendRequestStatus } from './FriendRequest';
 import { Friendship } from './Friendship';
 import User from '../User';
@@ -6,19 +8,28 @@ import { logError } from '../../Utils';
 
 // Service class to manage friend operations
 export default class FriendService {
+  /**
+   * Given two firebaseUIDs, save a friend request in firestore
+   *
+   * @param senderId firebaseUID of the person sending the friend request
+   * @param receiverId firebaseUID of the person receiving the request
+   * @returns the friend request object
+   */
   async sendFriendRequest(senderId: string, receiverId: string): Promise<FriendRequest> {
-    // TODO: Validate users exist
-
     if (senderId === receiverId) {
-      throw new Error('Cannot send friend request to yourself');
+      throw new FriendServiceError(400, 'Cannot send friend request to yourself');
     }
 
     // TODO: Check for existing friendship or pending request
+    await this._checkFriendRequest(senderId, receiverId);
 
     const request = new FriendRequest(senderId, receiverId, FriendRequestStatus.PENDING);
 
     // Save to database
     await this._saveFriendRequest(request);
+
+    this._clearRequestsCache(senderId);
+    this._clearRequestsCache(receiverId);
 
     return request;
   }
@@ -33,8 +44,11 @@ export default class FriendService {
     await this._deleteFriendRequest(requestId);
 
     // Clear friendship cache for these users
-    this._clearCache(request.senderId);
-    this._clearCache(request.receiverId);
+    this._clearFriendsCache(request.senderId);
+    this._clearFriendsCache(request.receiverId);
+
+    this._clearRequestsCache(request.senderId);
+    this._clearRequestsCache(request.receiverId);
 
     return friendship;
   }
@@ -44,29 +58,38 @@ export default class FriendService {
   }
 
   async cancelFriendRequest(requestId: string) {
-    // TODO: Implement me
+    const request = await this._getFriendRequest(requestId);
+    await this._deleteFriendRequest(requestId);
+    this._clearRequestsCache(await request.senderId);
+    this._clearRequestsCache(await request.receiverId);
   }
 
   async removeFriend(userId: string, friendId: string): Promise<void> {
     // TODO: Validate users exist
     if (userId === friendId) {
-      throw new Error('Cannot remove yourself');
+      throw new FriendServiceError(400, 'Cannot remove yourself');
     }
 
     // Delete friendship
     await this._deleteFriendship(userId, friendId);
     // Clear cache
-    this._clearCache(userId);
-    this._clearCache(friendId);
+    this._clearFriendsCache(userId);
+    this._clearFriendsCache(friendId);
   }
 
   private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
 
+  private static _requestsCache = new Map<string, { timestamp: number; data: FriendRequest[] }>();
+
   private static readonly _cacheTtl = 300 * 1000; // 5 minutes - TODO: tune this later
 
   // Clear the friends list cache for a specific user
-  private _clearCache(userId: string) {
+  private _clearFriendsCache(userId: string) {
     FriendService._friendsCache.delete(userId);
+  }
+
+  private _clearRequestsCache(userId: string) {
+    FriendService._requestsCache.delete(userId);
   }
 
   // Clear the entire cache (workaround for unit testing)
@@ -111,14 +134,59 @@ export default class FriendService {
 
   // Get pending friend requests for a user
   async getPendingRequests(userId: string): Promise<FriendRequest[]> {
-    // TODO: Implement get
-    return [];
+    const now = Date.now();
+    const cached = FriendService._requestsCache.get(userId);
+
+    if (cached && now - cached.timestamp < FriendService._cacheTtl) {
+      return cached.data;
+    }
+
+    const friendRequestList: FriendRequest[] = [];
+    try {
+      const friendRequestsRef = db.collection('friend_requests');
+
+      // create query where the provided userId is in one of the pairs
+      const querySnapshot = await friendRequestsRef
+        .where(
+          Filter.or(
+            Filter.where('senderId', '==', userId),
+            Filter.where('receiverId', '==', userId),
+          ),
+        )
+        .get();
+
+      querySnapshot.forEach(requestDoc => {
+        const requestData = requestDoc.data();
+
+        const requestRecord = new FriendRequest(
+          requestData.senderId ?? '',
+          requestData.receiverId ?? '',
+          requestData.status ?? '',
+          requestData.createdAt.toDate() ?? undefined,
+          requestDoc.id,
+        );
+
+        friendRequestList.push(requestRecord);
+      });
+
+      FriendService._requestsCache.set(userId, { timestamp: now, data: friendRequestList });
+      return friendRequestList;
+    } catch (error) {
+      logError(error);
+      return [];
+    }
   }
 
   // Database interaction methods
   private async _saveFriendRequest(request: FriendRequest): Promise<void> {
-    const friendRequestsRef = db.collection('friend_requests');
-    await friendRequestsRef.add(request);
+    const friendRequestsDocRef = db.collection('friend_requests').doc();
+    request.id = friendRequestsDocRef.id;
+    await friendRequestsDocRef.set({
+      senderId: request.senderId,
+      receiverId: request.receiverId,
+      status: request.status,
+      createdAt: request.createdAt,
+    });
   }
 
   private async _updateFriendRequest(id: string, updatedRequestStatus: string): Promise<void> {
@@ -131,12 +199,12 @@ export default class FriendService {
     const docSnapshot = await friendRequestsRef.doc(id).get();
 
     if (!docSnapshot.exists) {
-      throw new Error(`Friend request with id ${id} not found`);
+      throw new FriendServiceError(404, `Friend request with id ${id} not found`);
     }
 
     const data = docSnapshot.data();
     if (!data) {
-      throw new Error(`Invalid friend request data for id ${id}`);
+      throw new FriendServiceError(400, `Invalid friend request data for id ${id}`);
     }
 
     return new FriendRequest(data.senderId, data.receiverId, data.status, data.createdAt, id);
@@ -149,7 +217,10 @@ export default class FriendService {
 
   private async _saveFriendship(friendship: Friendship): Promise<void> {
     const friendShipRef = db.collection('friendships');
-    await friendShipRef.add(friendship);
+    await friendShipRef.add({
+      createdAt: friendship.createdAt,
+      users: friendship.users,
+    });
   }
 
   private async _deleteFriendship(user1Id: string, user2Id: string): Promise<void> {
@@ -167,7 +238,7 @@ export default class FriendService {
       }
     });
     if (deletePromises.length === 0) {
-      throw new Error(`Friendship between ${user1Id} and ${user2Id} not found`);
+      throw new FriendServiceError(404, `Friendship between ${user1Id} and ${user2Id} not found`);
     }
     await Promise.all(deletePromises);
   }
@@ -197,10 +268,10 @@ export default class FriendService {
           const userRecord = new User(
             userData.email ?? '',
             userData.displayName ?? '',
+            userDoc.id,
             userData.createdAt.toDate() ?? undefined,
             userData.lastLoginAt.toDate() ?? undefined,
             userData.photoURL ?? '',
-            userDoc.id,
           );
 
           usersById.set(userDoc.id, userRecord);
@@ -213,5 +284,19 @@ export default class FriendService {
       logError(err);
       return [];
     }
+  }
+
+  private async _checkFriendRequest(senderId: string, receiverId: string): Promise<void> {
+    const friendsList = await this.getFriends(senderId);
+    const alreadyFriends = friendsList.some(user => user.id === receiverId);
+    if (alreadyFriends) throw new FriendServiceError(400, 'Users are already friends');
+    let friendRequests = await this.getPendingRequests(senderId);
+    const existingSenderRequests = friendRequests.some(request => request.senderId === receiverId);
+    friendRequests = await this.getPendingRequests(receiverId);
+    const existingReceiverRequests = friendRequests.some(
+      request => request.senderId === receiverId,
+    );
+    if (existingSenderRequests || existingReceiverRequests)
+      throw new FriendServiceError(400, 'Friend Request has already been sent');
   }
 }

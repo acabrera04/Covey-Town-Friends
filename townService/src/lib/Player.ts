@@ -72,6 +72,7 @@ export default class Player {
       id: this._id,
       location: this.location,
       userName: this._userName,
+      firebaseUID: this._firebaseUID,
     };
   }
 }
