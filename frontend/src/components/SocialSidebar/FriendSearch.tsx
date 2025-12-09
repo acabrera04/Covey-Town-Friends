@@ -24,13 +24,11 @@ export default function FriendSearch(): JSX.Element {
   });
 
   const handleSendFriendRequest = async () => {
-    console.log(`The nameToSearch is ${nameToSearch}`);
     if (!firebaseIdToken) {
       // Cannot send a friend request without a userId.
       return;
     }
     // TODO: Get newFriendId from user class
-    // Temp ID belonging to user "mynamenow":
     const newFriendId = 'temp';
 
     try {
@@ -44,6 +42,8 @@ export default function FriendSearch(): JSX.Element {
         description: err instanceof Error ? err.message : 'Unkown error',
         status: 'error',
       });
+    } finally {
+      setNameToSearch('');
     }
   };
 
@@ -52,8 +52,17 @@ export default function FriendSearch(): JSX.Element {
       <Heading p='4' as='h4' size='md' alignContent='middle'>
         Search for a Friend
       </Heading>
-      <Input placeholder="Friend's name" onChange={e => setNameToSearch(e.target.value)} />
-      <Button onClick={handleSendFriendRequest}>Send</Button>
+      <Input
+        placeholder="Friend's name"
+        value={nameToSearch}
+        onChange={e => setNameToSearch(e.target.value)}
+      />
+      <Button
+        onClick={() => {
+          handleSendFriendRequest();
+        }}>
+        Send
+      </Button>
     </>
   );
 }
