@@ -17,16 +17,20 @@ import {
   Th,
   Thead,
   ToastId,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalBody,
   Tr,
   useToast,
+  ModalHeader,
 } from '@chakra-ui/react';
 import { Town } from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
-import { auth, db } from '../../lib/firebase';
-import { onAuthStateChanged, updateProfile } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp, getDoc } from 'firebase/firestore';
+import { auth } from '../../lib/firebase';
+import { onIdTokenChanged, updateProfile } from 'firebase/auth';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -39,9 +43,74 @@ export default function TownSelection(): JSX.Element {
   const [isJoining, setIsJoining] = useState<boolean>(false);
   const [updateUserName, setUpdateUserName] = useState<string>('');
   const loginController = useLoginController();
-  const { setTownController, townsService, friendsService } = loginController;
+  const { setTownController, townsService, friendsService, usersService } = loginController;
   const { connect: videoConnect } = useVideoContext();
   const [friends, setFriends] = useState<string[]>([]);
+  const [invalidName, setInvalidName] = useState(false);
+  const [newUserName, setNewUsername] = useState<string>('');
+
+  const toast = useToast();
+
+  const checkUsername = async (newUsername?: string) => {
+    if (!auth.currentUser?.displayName) {
+      return;
+    }
+    const thisUsername = newUsername?.toLowerCase() || auth.currentUser?.displayName.toLowerCase();
+    console.log(`Validating username... ${thisUsername}`);
+    if (thisUsername.length < 4) {
+      toast({
+        title: 'Username must be at least 4 characters!',
+        description: 'You may update it now',
+      });
+      setInvalidName(true);
+      return;
+    }
+    try {
+      const usernameReserved = await usersService.checkAndReserve(
+        thisUsername,
+        auth.currentUser.uid,
+      );
+
+      if (usernameReserved) {
+        setInvalidName(false);
+        await updateProfile(auth.currentUser, { displayName: newUsername });
+        await auth.currentUser?.getIdToken(true);
+        return;
+      } else {
+        toast({
+          title: 'That username appears to be taken already',
+          description: 'Try a new one!',
+        });
+        setInvalidName(true);
+      }
+    } catch (err) {
+      console.log(`Failed to check & reserve username: ${thisUsername}`);
+      console.log(err);
+      setInvalidName(true);
+      toast({
+        title: 'Unable to verify username',
+        description: err instanceof Error ? err.message : 'Unknown error',
+        status: 'error',
+      });
+    }
+  };
+
+  const usernameErrorToast = () => {
+    toast({
+      title: 'Username is already taken',
+      description: `Please choose a different username`,
+      status: 'error',
+    });
+  };
+
+  // Run initial username check only when the user becomes logged in (not on every render)
+  useEffect(() => {
+    if (firebaseIdToken) {
+      checkUsername();
+    }
+    // intentionally run when isLoggedIn changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firebaseIdToken]);
 
   const updateFriends = useCallback(() => {
     if (firebaseIdToken) {
@@ -53,49 +122,21 @@ export default function TownSelection(): JSX.Element {
     }
   }, [firebaseIdToken, friendsService]);
 
-  const toast = useToast();
-
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async user => {
+    const unsubscribe = onIdTokenChanged(auth, async user => {
       setIsAuthLoading(true);
       if (user) {
         try {
           const idToken = await user.getIdToken();
 
-          // Check if user document exists
-          const userDocRef = doc(db, 'users', user.uid);
-          const userDocSnap = await getDoc(userDocRef);
-
-          if (!userDocSnap.exists()) {
-            // Create new user document
-            await setDoc(userDocRef, {
-              displayName: user.displayName || '',
-              email: user.email || '',
-              photoURL: user.photoURL || '',
-              createdAt: serverTimestamp(),
-              lastLoginAt: serverTimestamp(),
-            });
+          if (user.displayName) {
+            setUserName(user.displayName);
+            setUpdateUserName(user.displayName);
           } else {
-            // Update lastLoginAt for existing users
-            await setDoc(
-              userDocRef,
-              {
-                displayName: user.displayName || '',
-                email: user.email || '',
-                photoURL: user.photoURL || '',
-                lastLoginAt: serverTimestamp(),
-              },
-              { merge: true },
-            );
+            setUserName('');
+            setUpdateUserName('');
           }
 
-          /*
-          TODO:
-          Come up with a better solution for a scenario where we're unable to grab username
-          Perhaps this can be handled when implementing other login methods?
-          */
-          setUserName(user.displayName || '');
-          setUpdateUserName(user.displayName || '');
           setFirebaseIdToken(idToken);
         } catch (error) {
           console.error('Error syncing user data:', error);
@@ -157,9 +198,23 @@ export default function TownSelection(): JSX.Element {
         return;
       }
       if (auth.currentUser) {
+        // Pass old username as well to remove its record
+        const usernameReserved = await usersService.checkAndReserve(
+          updateUserName,
+          auth.currentUser.uid,
+          userName,
+        );
+        if (!usernameReserved) {
+          usernameErrorToast();
+          return;
+        }
         await updateProfile(auth.currentUser, { displayName: updateUserName });
       }
       setUserName(updateUserName);
+      toast({
+        title: 'Username saved',
+        status: 'success',
+      });
     } catch (err) {
       toast({
         title: 'Updating username failed',
@@ -190,6 +245,24 @@ export default function TownSelection(): JSX.Element {
           });
           return;
         }
+
+        if (!firebaseIdToken) {
+          try {
+            const isTaken = await usersService.checkUsername(userName);
+            if (isTaken) {
+              usernameErrorToast();
+              return;
+            }
+          } catch (err) {
+            toast({
+              title: 'Unable to verify username',
+              description: err instanceof Error ? err.message : 'Unknown error',
+              status: 'error',
+            });
+            return;
+          }
+        }
+
         const isHighLatencyTownService =
           process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL?.includes('onrender.com');
         connectWatchdog = setTimeout(() => {
@@ -253,7 +326,15 @@ export default function TownSelection(): JSX.Element {
         }
       }
     },
-    [userName, loginController, firebaseIdToken, videoConnect, setTownController, toast],
+    [
+      userName,
+      loginController,
+      firebaseIdToken,
+      videoConnect,
+      setTownController,
+      toast,
+      usersService,
+    ],
   );
 
   const handleCreate = async () => {
@@ -273,6 +354,28 @@ export default function TownSelection(): JSX.Element {
       });
       return;
     }
+
+    if (!firebaseIdToken) {
+      try {
+        const isTaken = await usersService.checkUsername(userName);
+        if (isTaken) {
+          toast({
+            title: 'Username is already taken',
+            description: `Please choose a different username`,
+            status: 'error',
+          });
+          return;
+        }
+      } catch (err) {
+        toast({
+          title: 'Unable to verify username',
+          description: err instanceof Error ? err.message : 'Unknown error',
+          status: 'error',
+        });
+        return;
+      }
+    }
+
     const isHighLatencyTownService =
       process.env.NEXT_PUBLIC_TOWNS_SERVICE_URL?.includes('onrender.com');
     let loadingToast: ToastId | undefined = undefined;
@@ -357,6 +460,32 @@ export default function TownSelection(): JSX.Element {
   return (
     <>
       <form>
+        <Modal isOpen={invalidName} onClose={() => {}}>
+          <ModalOverlay />
+          <ModalContent>
+            <ModalHeader>Just one sec....</ModalHeader>
+            <ModalBody pb={6}>
+              Your current username appears to be in use by someone else, or it does not meet the
+              username requirements.
+              <br />
+              No worries - you can update it here:
+              <Input
+                marginBottom='13px'
+                marginTop='13px'
+                autoFocus
+                placeholder='New Username'
+                value={newUserName}
+                onChange={event => setNewUsername(event.target.value)}
+              />
+              <Button
+                onClick={() => {
+                  checkUsername(newUserName);
+                }}>
+                Update Username
+              </Button>
+            </ModalBody>
+          </ModalContent>
+        </Modal>
         <Stack>
           {isAuthLoading ? (
             <Button isLoading variant='outline'>
@@ -446,7 +575,7 @@ export default function TownSelection(): JSX.Element {
                   data-testid='newTownButton'
                   onClick={handleCreate}
                   isLoading={isJoining}
-                  disabled={isJoining}>
+                  disabled={isJoining || invalidName}>
                   Create
                 </Button>
               </Box>
@@ -475,7 +604,7 @@ export default function TownSelection(): JSX.Element {
                   data-testid='joinTownByIDButton'
                   onClick={() => handleJoin(townIDToJoin)}
                   isLoading={isJoining}
-                  disabled={isJoining}>
+                  disabled={isJoining || invalidName}>
                   Connect
                 </Button>
               </Flex>
@@ -513,7 +642,11 @@ export default function TownSelection(): JSX.Element {
                             </Box>
                             <Button
                               onClick={() => handleJoin(town.townID)}
-                              disabled={town.currentOccupancy >= town.maximumOccupancy || isJoining}
+                              disabled={
+                                town.currentOccupancy >= town.maximumOccupancy ||
+                                isJoining ||
+                                invalidName
+                              }
                               isLoading={isJoining}>
                               Connect
                             </Button>
