@@ -62,24 +62,20 @@ export default function UserFriendslist(): JSX.Element {
 
   return (
     <>
-      <Heading p='4' as='h4' size='md' alignContent='middle'>
-        Friends List
-      </Heading>
       <Box overflowY='scroll'>
-        <Table>
-          <Thead>
-            <Tr>
-              <Th>Friends</Th>
-              <Th>Actions</Th>
-            </Tr>
-          </Thead>
+        <Heading as='h2' fontSize='l'>
+          Friends
+        </Heading>
+        <Table size='sm' variant='unstyled'>
           <Tbody>
             {friends.map(friend => {
               return (
                 <Tr key={friend.id}>
                   <Td role='cell'>{friend.displayName}</Td>
                   <Td role='cell'>
-                    <Button onClick={() => handleRemoveFriend(friend.id)}>Remove</Button>
+                    <Button size='xs' onClick={() => handleRemoveFriend(friend.id)}>
+                      Remove
+                    </Button>
                   </Td>
                 </Tr>
               );
