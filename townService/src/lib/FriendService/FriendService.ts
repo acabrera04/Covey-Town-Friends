@@ -1,4 +1,6 @@
 import { Filter } from 'firebase-admin/firestore';
+import { log } from 'console';
+import { receiveMessageOnPort } from 'worker_threads';
 import FriendServiceError from '../../FriendServiceError';
 import { FriendRequest, FriendRequestStatus } from './FriendRequest';
 import { Friendship } from './Friendship';
@@ -154,13 +156,15 @@ export default class FriendService {
 
       querySnapshot.forEach(requestDoc => {
         const requestData = requestDoc.data();
-
+        log(
+          `id=${requestDoc.id}, senderId=${requestData.senderId}, receiverId=${requestData.receiverId}, status=${requestData.status}, createdAt=${requestData.createdAt}`,
+        );
         const requestRecord = new FriendRequest(
           requestData.senderId ?? '',
           requestData.receiverId ?? '',
-          requestData.createdAt.toDate() ?? undefined,
           requestData.status ?? '',
-          requestData.id,
+          requestData.createdAt.toDate() ?? undefined,
+          requestDoc.id,
         );
 
         friendRequestList.push(requestRecord);
@@ -178,7 +182,12 @@ export default class FriendService {
   private async _saveFriendRequest(request: FriendRequest): Promise<void> {
     const friendRequestsDocRef = db.collection('friend_requests').doc();
     request.id = friendRequestsDocRef.id;
-    await friendRequestsDocRef.set(request.toJSON());
+    await friendRequestsDocRef.set({
+      senderId: request.senderId,
+      receiverId: request.receiverId,
+      status: request.status,
+      createdAt: request.createdAt,
+    });
   }
 
   private async _updateFriendRequest(id: string, updatedRequestStatus: string): Promise<void> {
@@ -209,7 +218,10 @@ export default class FriendService {
 
   private async _saveFriendship(friendship: Friendship): Promise<void> {
     const friendShipRef = db.collection('friendships');
-    await friendShipRef.add(friendship);
+    await friendShipRef.add({
+      createdAt: friendship.createdAt,
+      users: friendship.users,
+    });
   }
 
   private async _deleteFriendship(user1Id: string, user2Id: string): Promise<void> {
@@ -257,10 +269,10 @@ export default class FriendService {
           const userRecord = new User(
             userData.email ?? '',
             userData.displayName ?? '',
+            userDoc.id,
             userData.createdAt.toDate() ?? undefined,
             userData.lastLoginAt.toDate() ?? undefined,
             userData.photoURL ?? '',
-            userDoc.id,
           );
 
           usersById.set(userDoc.id, userRecord);
