@@ -43,7 +43,7 @@ export default function TownSelection(): JSX.Element {
   const { connect: videoConnect } = useVideoContext();
   const [friends, setFriends] = useState<string[]>([]);
 
-  useEffect(() => {
+  const updateFriends = useCallback(() => {
     if (firebaseIdToken) {
       friendsService.getFriends(auth.currentUser?.uid || '').then(friendList => {
         setFriends(friendList.map(f => f.displayName));
@@ -118,11 +118,14 @@ export default function TownSelection(): JSX.Element {
 
   useEffect(() => {
     updateTownListings();
-    const timer = setInterval(updateTownListings, 2000);
+    updateFriends();
+    const timer1 = setInterval(updateTownListings, 2000);
+    const timer2 = setInterval(updateFriends, 2000);
     return () => {
-      clearInterval(timer);
+      clearInterval(timer1);
+      clearInterval(timer2);
     };
-  }, [updateTownListings]);
+  }, [updateTownListings, updateFriends]);
 
   const handleFirebaseLogout = async () => {
     try {
