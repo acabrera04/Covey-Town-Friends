@@ -1,22 +1,37 @@
 import { Button, useToast } from '@chakra-ui/react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import PlayerController from '../../classes/PlayerController';
 import useTownController from '../../hooks/useTownController';
 import { ApiError } from '../../generated/client';
-import { error } from 'console';
+import useLoginController from '../../hooks/useLoginController';
 
 type PlayerNameProps = {
   player: PlayerController;
 };
 export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Element {
   const [isSent, setIsSent] = useState<boolean>(false);
+  const [friends, setFriends] = useState<string[]>([]);
   const coveyTownController = useTownController();
   const ourPlayer = coveyTownController.ourPlayer;
 
   const toast = useToast();
+  useEffect(() => {
+    if (ourPlayer.firebaseUID) {
+      coveyTownController.getFriends().then(friendList => {
+        setFriends(friendList.map(f => f.displayName));
+      });
+    } else {
+      setFriends([]);
+    }
+  }, [ourPlayer, coveyTownController]);
 
-  // Only show these components if the user is logged in or is not our user, or the other player is not logged in
-  if (!ourPlayer.firebaseUID || !player.firebaseUID || player.firebaseUID === ourPlayer.firebaseUID)
+  // Only show these components if the user is logged in or is not our user, the other player is not logged in, or if the users are not friends
+  if (
+    !ourPlayer.firebaseUID ||
+    !player.firebaseUID ||
+    player.firebaseUID === ourPlayer.firebaseUID ||
+    friends.includes(player.userName)
+  )
     return <></>;
 
   const handleSendFriendRequest = async () => {
