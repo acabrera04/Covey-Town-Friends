@@ -45,6 +45,7 @@
     "react-hook-form": "^7.33.1",
     "react-player": "^2.10.1",
     "react-router-dom": "^5.3.3",
+    "react-tabs": "^4.3.0",
     "rimraf": "^3.0.2",
     "sass": "^1.63.3",
     "socket.io-client": "^4.5.1",

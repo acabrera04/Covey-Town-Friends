@@ -1,16 +1,4 @@
-import {
-  Box,
-  Button,
-  Heading,
-  Table,
-  Thead,
-  Tr,
-  Th,
-  Td,
-  TableCaption,
-  Tooltip,
-  Tbody,
-} from '@chakra-ui/react';
+import { Box, Button, Heading, Table, Thead, Tr, Th, Td, Tbody } from '@chakra-ui/react';
 import React, { useEffect, useState /*, { useEffect, useState }*/ } from 'react';
 // import { usePlayers } from '../../classes/TownController';
 import useLoginController from '../../hooks/useLoginController';
@@ -59,13 +47,16 @@ export default function UserFriendslist(): JSX.Element {
   if (!isLoggedIn) return <></>;
 
   // TODO Implement remove button functionality
+  const handleRemoveFriend = async (friendFirebaseUid?: string): Promise<void> => {};
 
   // TODO Only show friends list when a user is logged in ^ that doesn't work at the moment
   return (
     <>
-      <Box>
+      <Heading p='4' as='h4' size='md' alignContent='middle'>
+        Friends List
+      </Heading>
+      <Box overflowY='scroll'>
         <Table>
-          <TableCaption placement='top'>Friends List</TableCaption>
           <Thead>
             <Tr>
               <Th>Friends</Th>
@@ -78,7 +69,9 @@ export default function UserFriendslist(): JSX.Element {
                 // TODO Change key to firebaseUID once those changes are merged
                 <Tr key={friend.id}>
                   <Td role='cell'>{friend.displayName}</Td>
-                  <Td role='button'>Remove</Td>
+                  <Td role='cell'>
+                    <Button onClick={() => handleRemoveFriend(friend.id)}>Remove</Button>
+                  </Td>
                 </Tr>
               );
             })}

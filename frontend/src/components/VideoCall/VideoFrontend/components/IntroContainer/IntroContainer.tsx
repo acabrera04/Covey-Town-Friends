@@ -1,4 +1,6 @@
 import React from 'react';
+import { Tab, Tabs, TabList, TabPanel } from 'react-tabs';
+import 'react-tabs/style/react-tabs.css';
 import { makeStyles, Theme, Typography } from '@material-ui/core';
 import Swoosh from './swoosh';
 import VideoLogo from './VideoLogo';
@@ -118,7 +120,15 @@ const IntroContainer = (props: IntroContainerProps) => {
       <div className={[classes.container, classes.friendslistContainer].join(' ')}>
         <div className={[classes.innerContainer, classes.friendslistInnerContainer].join(' ')}>
           <div className={classes.friends_list_content}>
-            <UserFriendslist/>
+            <Tabs>
+                <TabList>
+                    <Tab>Friends List</Tab>
+                    <Tab>Friend Requests</Tab>
+                </TabList>
+                <TabPanel>
+                    <UserFriendslist/>
+                </TabPanel>
+            </Tabs>
           </div>
         </div>
       </div>
