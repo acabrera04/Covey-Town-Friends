@@ -36,14 +36,18 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
               request.receiverId === player.firebaseUID
             ) {
               setSentRequestid(request.id);
+              return;
             } else if (
               request.senderId === player.firebaseUID &&
               request.receiverId === ourPlayer.firebaseUID
             ) {
               setReceivedRequestId(request.id);
+              return;
             }
           }
         }
+        setSentRequestid('');
+        setReceivedRequestId('');
       });
     }
   }, [ourPlayer, player, coveyTownController]);
@@ -51,8 +55,8 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
   useEffect(() => {
     updateRequests();
     updateFriends();
-    const timer1 = setInterval(updateRequests, 5000);
-    const timer2 = setInterval(updateFriends, 5000);
+    const timer1 = setInterval(updateRequests, 2000);
+    const timer2 = setInterval(updateFriends, 2000);
     return () => {
       clearInterval(timer1);
       clearInterval(timer2);
@@ -77,6 +81,7 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
     return <></>;
   }
 
+  // Note that if you send a friend request immediately after the other player sends you one, it will error before the system updates and allows you to accept
   const handleSendFriendRequest = async () => {
     try {
       if (!player.firebaseUID) throw new Error(`${player.userName} is not signed in`);
