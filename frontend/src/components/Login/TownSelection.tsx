@@ -208,7 +208,6 @@ export default function TownSelection(): JSX.Element {
           usernameErrorToast();
           return;
         }
-
         await updateProfile(auth.currentUser, { displayName: updateUserName });
       }
       setUserName(updateUserName);

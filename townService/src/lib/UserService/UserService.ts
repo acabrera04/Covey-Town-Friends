@@ -31,31 +31,47 @@ export default class UserService {
    * @returns true if the username is taken, false otherwise
    */
   async isUsernameTaken(username: string, excludeUserId?: string): Promise<boolean> {
+    // Start by assuming the username is taken
     let isTaken = true;
     try {
       await db.runTransaction(async transaction => {
+        // Get the usernames document, if it exists
         const usernameRef = db.collection('usernames').doc(username.toLowerCase());
         const usernameDoc = await transaction.get(usernameRef);
+
+        // If a document exists for the given username
         if (usernameDoc.exists) {
           if (!excludeUserId) {
+            // If no userId has been passed, there's no chance
+            // that the existing doc already belongs to the requesting user
+
+            // Set isTaken to true, and exit the transaction
             isTaken = true;
             return;
           }
+
           const data = usernameDoc.data();
           if (data === undefined) {
+            // Handle edge case where data for existing doc is somehow undefined
+            isTaken = true;
             throw new Error(
               'Unable to get userId from the document when checking username availability',
             );
           }
           if (data.userId !== excludeUserId) {
-            throw new Error('Username already taken');
+            // If the userId in the username doc does not match
+            // the id of the requesting user, reject them.
+            isTaken = true;
+            return;
           }
         }
+        // If we've made it this far without returning, the username is not taken!
         isTaken = false;
       });
     } catch (err) {
+      // If an error is thrown in the transaction, log it and assume the username is taken
       logError(err);
-      return true;
+      isTaken = true;
     }
     return isTaken;
   }
@@ -72,13 +88,14 @@ export default class UserService {
     if (username.length < 4) {
       return false;
     }
+    let isTaken = true;
     try {
-      await this.isUsernameTaken(username, userId);
-      await this._reserveUsername(username, userId, oldUsername);
-      return true;
+      isTaken = await this.isUsernameTaken(username, userId);
+      if (!isTaken) return await this._reserveUsername(username, userId, oldUsername);
     } catch {
       return false;
     }
+    return false;
   }
 
   /**
