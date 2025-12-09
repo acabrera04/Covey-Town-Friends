@@ -1,5 +1,5 @@
 import { Button, useToast } from '@chakra-ui/react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import PlayerController from '../../classes/PlayerController';
 import useTownController from '../../hooks/useTownController';
 import { ApiError } from '../../generated/client';
@@ -16,8 +16,7 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
 
   const toast = useToast();
   // TODO We get friends in 3 seperate places. We should have one organized place where it constantly gets the friends list
-  // TODO Refresh this
-  useEffect(() => {
+  const updateFriends = useCallback(() => {
     if (ourPlayer.firebaseUID) {
       coveyTownController.getFriends().then(friendList => {
         setFriends(friendList.map(f => f.id));
@@ -27,8 +26,7 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
     }
   }, [ourPlayer, coveyTownController]);
 
-  // TODO Refresh this
-  useEffect(() => {
+  const updateRequests = useCallback(() => {
     if (ourPlayer.firebaseUID) {
       coveyTownController.getFriendRequests().then(requestList => {
         for (const request of requestList) {
@@ -49,6 +47,17 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
       });
     }
   }, [ourPlayer, player, coveyTownController]);
+
+  useEffect(() => {
+    updateRequests();
+    updateFriends();
+    const timer1 = setInterval(updateRequests, 5000);
+    const timer2 = setInterval(updateFriends, 5000);
+    return () => {
+      clearInterval(timer1);
+      clearInterval(timer2);
+    };
+  }, [updateRequests, updateFriends]);
 
   // Only show these components if the user is logged in or is not our user, the other player is not logged in, or if the users are not friends
   if (
