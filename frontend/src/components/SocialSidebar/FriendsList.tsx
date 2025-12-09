@@ -1,10 +1,23 @@
-// import { Box, Button, Heading, ListItem, OrderedList, Tooltip } from '@chakra-ui/react';
-import React /*, { useEffect, useState }*/ from 'react';
+import {
+  Box,
+  Button,
+  Heading,
+  Table,
+  Thead,
+  Tr,
+  Th,
+  Td,
+  TableCaption,
+  Tooltip,
+  Tbody,
+} from '@chakra-ui/react';
+import React, { useEffect, useState /*, { useEffect, useState }*/ } from 'react';
 // import { usePlayers } from '../../classes/TownController';
-// import useTownController from '../../hooks/useTownController';
+import useLoginController from '../../hooks/useLoginController';
 // import PlayerName from './PlayerName';
-// import { FriendService } from '../../classes/FriendService/FriendService';
-// import { auth } from '../../lib/firebase';
+import { auth } from '../../lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { UserSerialized } from '../../generated/client';
 // import { onAuthStateChanged } from 'firebase/auth';
 // import User from '../../classes/User';
 
@@ -14,5 +27,55 @@ import React /*, { useEffect, useState }*/ from 'react';
  * A list of the current User's friends
  */
 export default function UserFriendslist(): JSX.Element {
-  return <>hello world!</>;
+  const loginController = useLoginController();
+  const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
+  const { friendsService } = loginController;
+  const [friends, setFriends] = useState<UserSerialized[]>([]);
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(!!auth.currentUser);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async user => {
+      setIsLoggedIn(!!user);
+      if (user) {
+        const idToken = await user.getIdToken();
+        setFirebaseIdToken(idToken);
+      } else {
+        setFirebaseIdToken('');
+      }
+    });
+    return () => unsubscribe();
+  });
+
+  // TODO Continuously grab new friends to update the friends list
+  useEffect(() => {
+    if (firebaseIdToken) {
+      friendsService.getFriends(auth.currentUser?.uid || '').then(friendList => {
+        setFriends(friendList);
+      });
+    } else {
+      setFriends([]);
+    }
+  }, [firebaseIdToken, friendsService]);
+  if (!isLoggedIn) return <></>;
+
+  // TODO Only show friends list when a user is logged in ^ that doesn't work at the moment
+  return (
+    <>
+      <Box>
+        <Table>
+          <TableCaption placement='top'>Friends List</TableCaption>
+          <Tbody>
+            {friends.map(friend => {
+              return (
+                // TODO Change key to firebaseUID once those changes are merged
+                <Tr key={friend.id}>
+                  <Td role='cell'>{friend.displayName}</Td>
+                </Tr>
+              );
+            })}
+          </Tbody>
+        </Table>
+      </Box>
+    </>
+  );
 }
