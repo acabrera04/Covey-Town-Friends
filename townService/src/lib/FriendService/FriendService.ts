@@ -1,3 +1,4 @@
+import { Filter } from 'firebase-admin/firestore';
 import FriendServiceError from '../../FriendServiceError';
 import { FriendRequest, FriendRequestStatus } from './FriendRequest';
 import { Friendship } from './Friendship';
@@ -27,6 +28,9 @@ export default class FriendService {
     // Save to database
     await this._saveFriendRequest(request);
 
+    this._clearRequestsCache(senderId);
+    this._clearRequestsCache(receiverId);
+
     return request;
   }
 
@@ -42,6 +46,9 @@ export default class FriendService {
     // Clear friendship cache for these users
     this._clearFriendsCache(request.senderId);
     this._clearFriendsCache(request.receiverId);
+
+    this._clearRequestsCache(request.senderId);
+    this._clearRequestsCache(request.receiverId);
 
     return friendship;
   }
@@ -69,7 +76,7 @@ export default class FriendService {
 
   private static _friendsCache = new Map<string, { timestamp: number; data: User[] }>();
 
-  private static _requestsCache = new Map<string, { timestamp: number; data: User[] }>();
+  private static _requestsCache = new Map<string, { timestamp: number; data: FriendRequest[] }>();
 
   private static readonly _cacheTtl = 300 * 1000; // 5 minutes - TODO: tune this later
 
@@ -124,8 +131,47 @@ export default class FriendService {
 
   // Get pending friend requests for a user
   async getPendingRequests(userId: string): Promise<FriendRequest[]> {
-    // TODO: Implement get
-    return [];
+    const now = Date.now();
+    const cached = FriendService._requestsCache.get(userId);
+
+    if (cached && now - cached.timestamp < FriendService._cacheTtl) {
+      return cached.data;
+    }
+
+    const friendRequestList: FriendRequest[] = [];
+    try {
+      const friendRequestsRef = db.collection('friend_requests');
+
+      // create query where the provided userId is in one of the pairs
+      const querySnapshot = await friendRequestsRef
+        .where(
+          Filter.or(
+            Filter.where('senderId', '==', userId),
+            Filter.where('receiverId', '==', userId),
+          ),
+        )
+        .get();
+
+      querySnapshot.forEach(requestDoc => {
+        const requestData = requestDoc.data();
+
+        const requestRecord = new FriendRequest(
+          requestData.senderId ?? '',
+          requestData.receiverId ?? '',
+          requestData.createdAt.toDate() ?? undefined,
+          requestData.status ?? '',
+          requestData.id,
+        );
+
+        friendRequestList.push(requestRecord);
+      });
+
+      FriendService._requestsCache.set(userId, { timestamp: now, data: friendRequestList });
+      return friendRequestList;
+    } catch (error) {
+      logError(error);
+      return [];
+    }
   }
 
   // Database interaction methods
