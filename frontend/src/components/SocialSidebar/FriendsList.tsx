@@ -1,5 +1,5 @@
 import { Box, Button, Heading, Table, Thead, Tr, Th, Td, Tbody } from '@chakra-ui/react';
-import React, { useEffect, useState /*, { useEffect, useState }*/ } from 'react';
+import React, { useCallback, useEffect, useState /*, { useEffect, useState }*/ } from 'react';
 // import { usePlayers } from '../../classes/TownController';
 import useLoginController from '../../hooks/useLoginController';
 // import PlayerName from './PlayerName';
@@ -35,7 +35,7 @@ export default function UserFriendslist(): JSX.Element {
   });
 
   // TODO Continuously grab new friends to update the friends list
-  useEffect(() => {
+  const updateFriendsList = useCallback(() => {
     if (firebaseIdToken) {
       friendsService.getFriends(auth.currentUser?.uid || '').then(friendList => {
         setFriends(friendList);
@@ -45,10 +45,18 @@ export default function UserFriendslist(): JSX.Element {
     }
   }, [firebaseIdToken, friendsService]);
 
-  // TODO Implement remove button functionality
+  useEffect(() => {
+    updateFriendsList();
+    const timer = setInterval(updateFriendsList, 5000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [updateFriendsList]);
+
+  // TODO Implement remove button functionality (Delete the eslint disable when done)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleRemoveFriend = async (friendFirebaseUid?: string): Promise<void> => {};
 
-  // TODO Only show friends list when a user is logged in ^ that doesn't work at the moment
   return (
     <>
       <Heading p='4' as='h4' size='md' alignContent='middle'>
