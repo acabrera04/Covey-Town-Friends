@@ -1,4 +1,4 @@
-import { Box, Button, Heading, Table, Thead, Tr, Th, Td, Tbody, useToast } from '@chakra-ui/react';
+import { Box, Button, Heading, Table, Tr, Td, Tbody, useToast } from '@chakra-ui/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
 import { auth } from '../../lib/firebase';

@@ -1,4 +1,4 @@
-import { Box, Heading, StackDivider, VStack } from '@chakra-ui/react';
+import { Heading, StackDivider, VStack } from '@chakra-ui/react';
 import React from 'react';
 import InteractableAreasList from './InteractableAreasList';
 import PlayersList from './PlayersList';

@@ -1,20 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
 import { FriendRequestSerialized } from '../../generated/client';
-import {
-  Box,
-  Button,
-  Heading,
-  Table,
-  Thead,
-  Tr,
-  Th,
-  Td,
-  Tbody,
-  useToast,
-  Stack,
-  Tooltip,
-} from '@chakra-ui/react';
+import { Box, Button, Heading, Table, Tr, Td, Tbody, useToast, Stack } from '@chakra-ui/react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 
