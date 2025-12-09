@@ -11,6 +11,7 @@ import { useLocation } from 'react-router-dom';
 import UserFriendslist from '../../../../SocialSidebar/FriendsList';
 import { auth } from '../../../../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
+import FriendSearch from '../../../../SocialSidebar/FriendSearch';
 
 
 const useStyles = makeStyles((theme: Theme) => ({
@@ -136,9 +137,16 @@ const IntroContainer = (props: IntroContainerProps) => {
               <TabList>
                 <Tab>Friends List</Tab>
                 <Tab>Friend Requests</Tab>
+                <Tab>Find Friends</Tab>
               </TabList>
               <TabPanel>
                 <UserFriendslist/>
+              </TabPanel>
+              <TabPanel>
+                {/* TODO: Display incoming friend requests here */}
+              </TabPanel>
+              <TabPanel>
+                <FriendSearch/>
               </TabPanel>
             </Tabs>
           </div>
