@@ -44,7 +44,6 @@ export default function UserFriendslist(): JSX.Element {
       setFriends([]);
     }
   }, [firebaseIdToken, friendsService]);
-  if (!isLoggedIn) return <></>;
 
   // TODO Implement remove button functionality
   const handleRemoveFriend = async (friendFirebaseUid?: string): Promise<void> => {};
