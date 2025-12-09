@@ -1,15 +1,9 @@
 import { Box, Button, Heading, Table, Thead, Tr, Th, Td, Tbody } from '@chakra-ui/react';
-import React, { useCallback, useEffect, useState /*, { useEffect, useState }*/ } from 'react';
-// import { usePlayers } from '../../classes/TownController';
+import React, { useCallback, useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
-// import PlayerName from './PlayerName';
 import { auth } from '../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { UserSerialized } from '../../generated/client';
-// import { onAuthStateChanged } from 'firebase/auth';
-// import User from '../../classes/User';
-
-// const friendService = new FriendService();
 
 /**
  * A list of the current User's friends
@@ -19,11 +13,9 @@ export default function UserFriendslist(): JSX.Element {
   const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
   const { friendsService } = loginController;
   const [friends, setFriends] = useState<UserSerialized[]>([]);
-  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(!!auth.currentUser);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async user => {
-      setIsLoggedIn(!!user);
       if (user) {
         const idToken = await user.getIdToken();
         setFirebaseIdToken(idToken);
