@@ -8,9 +8,9 @@ type PlayerNameProps = {
   player: PlayerController;
 };
 export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Element {
-  const [isSent, setIsSent] = useState<boolean>(false);
+  const [sentRequestid, setSentRequestid] = useState<string>('');
+  const [receivedRequestId, setReceivedRequestId] = useState<string>('');
   const [friends, setFriends] = useState<string[]>([]);
-  const [sentRequests, setRequests] = useState<string[]>([]);
   const coveyTownController = useTownController();
   const ourPlayer = coveyTownController.ourPlayer;
 
@@ -27,14 +27,35 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
     }
   }, [ourPlayer, coveyTownController]);
 
-  // TODO Check if friend requests already exist
+  // TODO Refresh this
+  useEffect(() => {
+    if (ourPlayer.firebaseUID) {
+      coveyTownController.getFriendRequests().then(requestList => {
+        for (const request of requestList) {
+          if (request.status === 'pending') {
+            if (
+              request.senderId === ourPlayer.firebaseUID &&
+              request.receiverId === player.firebaseUID
+            ) {
+              setSentRequestid(request.id);
+            } else if (
+              request.senderId === player.firebaseUID &&
+              request.receiverId === ourPlayer.firebaseUID
+            ) {
+              setReceivedRequestId(request.id);
+            }
+          }
+        }
+      });
+    }
+  }, [ourPlayer, player, coveyTownController]);
 
   // Only show these components if the user is logged in or is not our user, the other player is not logged in, or if the users are not friends
   if (
     !ourPlayer.firebaseUID ||
     !player.firebaseUID ||
     player.firebaseUID === ourPlayer.firebaseUID ||
-    friends.includes(player.userName)
+    friends.includes(player.firebaseUID)
   )
     return <></>;
 
@@ -45,8 +66,20 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
       // Only doing this so that ourplayer.firebaseUID doesn't register as a string? type when sendFriendRequest is called
       if (!ourPlayer.firebaseUID)
         throw new Error('You need to be signed in to send friend requests');
-      await coveyTownController.sendFriendRequest(ourPlayer.firebaseUID, player.firebaseUID);
-      setIsSent(true);
+      if (receivedRequestId) {
+        await coveyTownController.acceptFriendRequest(receivedRequestId);
+        toast({
+          title: 'Friendship Accepted!',
+          description: `${player.userName} already sent you a friend request! You are now friends!`,
+          status: 'success',
+        });
+        return;
+      }
+      const request = await coveyTownController.sendFriendRequest(
+        ourPlayer.firebaseUID,
+        player.firebaseUID,
+      );
+      setSentRequestid(request.id);
       toast({
         title: 'Sending Friend Request Succeeded!',
         description: `You sent a friend request to ${player.userName}`,
@@ -74,7 +107,8 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
   };
   const handleCancelFriendRequest = async () => {
     try {
-      setIsSent(false);
+      await coveyTownController.cancelFriendRequest(sentRequestid);
+      setSentRequestid('');
     } catch (err) {
       toast({
         title: 'Cancelling Friend Request failed',
@@ -85,7 +119,7 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
   };
   return (
     <>
-      {!isSent ? (
+      {!sentRequestid ? (
         <Button onClick={handleSendFriendRequest}>Add</Button>
       ) : (
         <Button onClick={handleCancelFriendRequest}>Cancel</Button>
