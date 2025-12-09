@@ -3,7 +3,6 @@ import React, { useEffect, useState } from 'react';
 import PlayerController from '../../classes/PlayerController';
 import useTownController from '../../hooks/useTownController';
 import { ApiError } from '../../generated/client';
-import useLoginController from '../../hooks/useLoginController';
 
 type PlayerNameProps = {
   player: PlayerController;
@@ -15,6 +14,8 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
   const ourPlayer = coveyTownController.ourPlayer;
 
   const toast = useToast();
+  // TODO We get friends in 3 seperate places. We should have one organized place where it constantly gets the friends list
+  // TODO Refresh this
   useEffect(() => {
     if (ourPlayer.firebaseUID) {
       coveyTownController.getFriends().then(friendList => {
