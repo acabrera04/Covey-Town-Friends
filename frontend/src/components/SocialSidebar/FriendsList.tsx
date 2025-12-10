@@ -5,7 +5,6 @@ import {
   useToast,
   OrderedList,
   ListItem,
-  HStack,
   Text,
   Stack,
 } from '@chakra-ui/react';
