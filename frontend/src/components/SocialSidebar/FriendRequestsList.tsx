@@ -124,7 +124,7 @@ export default function UserFriendsRequestslist(): JSX.Element {
             return (
               <ListItem key={request.id}>
                 <Stack direction='row' justifyContent='space-between'>
-                  <Text align='left'> {usernames[request.senderId] || request.senderId} </Text>
+                  <Text align='left'> {usernames[request.senderId] || 'Loading...'} </Text>
                   <Button size='xs' onClick={() => handleAcceptRequest(request.id)}>
                     Accept
                   </Button>
