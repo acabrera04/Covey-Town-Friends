@@ -44,6 +44,11 @@ export class FriendController extends Controller {
     return requests.map(f => f.toJSON());
   }
 
+  /**
+   * Accepts a friend request
+   * @param requestId The ID of the friend request
+   * @returns {FriendshipSerialized}
+   */
   @Post('requests/{requestId}/accept')
   public async acceptFriendRequest(@Path() requestId: string): Promise<FriendshipSerialized> {
     const result = await this._friendService.acceptFriendRequest(requestId);
