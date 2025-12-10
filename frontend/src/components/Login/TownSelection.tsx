@@ -96,13 +96,13 @@ export default function TownSelection(): JSX.Element {
     }
   };
 
-  const usernameErrorToast = () => {
+  const usernameErrorToast = useCallback(() => {
     toast({
       title: 'Username is already taken',
       description: `Please choose a different username`,
       status: 'error',
     });
-  };
+  }, [toast]);
 
   // Run initial username check only when the user becomes logged in (not on every render)
   useEffect(() => {
@@ -236,6 +236,12 @@ export default function TownSelection(): JSX.Element {
           return;
         }
         await updateProfile(auth.currentUser, { displayName: updateUserName });
+        await usersService.saveUserProfile({
+          userId: auth.currentUser.uid,
+          displayName: updateUserName,
+          email: auth.currentUser.email || '',
+          photoURL: auth.currentUser.photoURL || '',
+        });
       }
       setUserName(updateUserName);
       toast({
