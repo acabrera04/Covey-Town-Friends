@@ -10,7 +10,11 @@ The figure above depicts the high-level architecture of Covey.Town.
 The frontend client (in the `frontend` directory of this repository) uses the [PhaserJS Game Library](https://phaser.io) to create a 2D game interface, using tilemaps and sprites.
 The frontend implements video chat using the [Twilio Programmable Video](https://www.twilio.com/docs/video) API, and that aspect of the interface relies heavily on [Twilio's React Starter App](https://github.com/twilio/twilio-video-app-react). Twilio's React Starter App is packaged and reused under the Apache License, 2.0.
 
-A backend service (in the `townService` directory) implements the application logic: tracking which "towns" are available to be joined, and the state of each of those towns.
+A backend service (in the `townService` directory) implements the application logic: 
+- Tracking which "towns" are available to be joined
+- Tracking the state of each of those towns
+- Handling User logic and functionality 
+- Handling FriendShip logic and functionality
 
 ## Running this app locally
 
@@ -56,6 +60,14 @@ To create accounts and configure your local environment:
 | `FIREBASE_CLIENT_EMAIL` | The email of the service account you created. |
 | `FIREBASE_PRIVATE_KEY`  | The private key for the service account you created. |
 
+> [!Note] IMPORTANT:
+> Both the frontend and backend for this project were built and tested using:
+> 
+> node version 18.20.8
+>
+> npm version 9.9.4
+
+You should be able to quickly switch to these versions using [Node Version Manager](https://github.com/nvm-sh/nvm) and running `nvm use 18`
 
 ### Starting the backend
 
