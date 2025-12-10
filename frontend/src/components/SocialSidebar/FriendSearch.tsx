@@ -43,6 +43,11 @@ export default function FriendSearch(): JSX.Element {
         senderId: firebaseIdToken,
         receiverId: newFriendId,
       });
+      toast({
+        title: 'Friend Request Sent!',
+        description: `I'm sure ${nameToSearch} will get back to you soon...`,
+        status: 'success',
+      });
     } catch (err) {
       console.log(err);
       toast({
@@ -51,11 +56,6 @@ export default function FriendSearch(): JSX.Element {
         status: 'error',
       });
     } finally {
-      toast({
-        title: 'Friend Request Sent!',
-        description: `I'm sure ${nameToSearch} will get back to you soon...`,
-        status: 'success',
-      });
       setNameToSearch('');
     }
   };
