@@ -293,8 +293,6 @@ describe('FriendService', () => {
     });
 
     it('clears cache for both users after accepting friend request', async () => {
-
-
       // Pre-populate cache
       const mockFriendDocs = [{ data: () => ({ users: [senderID, 'oldFriend'] }) }];
       mockFirestoreGet(mockFriendDocs);
