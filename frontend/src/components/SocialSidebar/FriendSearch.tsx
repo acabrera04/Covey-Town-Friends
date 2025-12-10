@@ -8,6 +8,7 @@ export default function FriendSearch(): JSX.Element {
   const loginController = useLoginController();
   const [nameToSearch, setNameToSearch] = useState<string>('');
   const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
+  const [currentUserName, setCurrentUserName] = useState<string | undefined>(undefined);
   const { friendsService, usersService } = loginController;
   const toast = useToast();
 
@@ -15,6 +16,8 @@ export default function FriendSearch(): JSX.Element {
     const unsubscribe = onAuthStateChanged(auth, async user => {
       if (user) {
         const idToken = user.uid;
+        const username = user.displayName || undefined;
+        setCurrentUserName(username);
         setFirebaseIdToken(idToken);
       } else {
         setFirebaseIdToken('');
@@ -28,7 +31,14 @@ export default function FriendSearch(): JSX.Element {
       // Cannot send a friend request without a userId.
       return;
     }
-
+    if (currentUserName && nameToSearch.toLowerCase() === currentUserName.toLowerCase()) {
+      toast({
+        title: 'Failed to send friend request',
+        description: `You can't send a friend request to yourself, sorry!`,
+        status: 'error',
+      });
+      return;
+    }
     const newFriendId = await usersService.getUserId(nameToSearch);
     if (!newFriendId) {
       toast({
