@@ -43,4 +43,10 @@ export class UserController extends Controller {
     const { userId, displayName, email, photoURL } = requestBody;
     await this._userService.saveUserProfile(userId, { displayName, email, photoURL });
   }
+
+  @Get('userId/{username}')
+  public async getUserId(@Path() username: string): Promise<string | undefined> {
+    const userId = await this._userService.getUserId(username);
+    return userId;
+  }
 }
