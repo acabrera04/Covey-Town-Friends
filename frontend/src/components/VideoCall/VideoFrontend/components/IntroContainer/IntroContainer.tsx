@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { Tab, Tabs, TabList, TabPanel } from 'react-tabs';
+import 'react-tabs/style/react-tabs.css';
 import { makeStyles, Theme, Typography } from '@material-ui/core';
 import Swoosh from './swoosh';
 import VideoLogo from './VideoLogo';
@@ -6,6 +8,11 @@ import TwilioLogo from './TwilioLogo';
 import { useAppState } from '../../state';
 import UserMenu from './UserMenu/UserMenu';
 import { useLocation } from 'react-router-dom';
+import UserFriendslist from '../../../../SocialSidebar/FriendsList';
+import { auth } from '../../../../../lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import UserFriendsRequestslist from '../../../../SocialSidebar/FriendRequestsList';
+
 
 const useStyles = makeStyles((theme: Theme) => ({
   background: {
@@ -17,7 +24,10 @@ const useStyles = makeStyles((theme: Theme) => ({
   },
   container: {
     position: 'relative',
-    flex: '1',
+    // flex: '1',
+  },
+  friendslistContainer: {
+    alignSelf: 'flex-start'
   },
   innerContainer: {
     display: 'block',
@@ -30,6 +40,9 @@ const useStyles = makeStyles((theme: Theme) => ({
     border: '1px solid #ccc',
     overflow: 'hidden',
     position: 'relative',
+  },
+  friendslistInnerContainer: {
+    width: 'fit-content'
   },
   swooshContainer: {
     position: 'relative',
@@ -74,6 +87,15 @@ const useStyles = makeStyles((theme: Theme) => ({
       padding: '2em',
     },
   },
+  friends_list_content:{
+    background: 'white',
+    width: '100%',
+    padding: '1em',
+    flex: 1,
+    [theme.breakpoints.down('sm')]: {
+        padding: '2em',
+    },
+  },
   title: {
     color: 'white',
     margin: '1em 0 0',
@@ -91,14 +113,42 @@ interface IntroContainerProps {
 const IntroContainer = (props: IntroContainerProps) => {
   const classes = useStyles();
   const location = useLocation();
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean>(!!auth.currentUser);
+  
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async user => {
+      setIsLoggedIn(!!user);
+    });
+    return () => unsubscribe();
+  });
 
   return (
     <div className={classes.background}>
       <div className={classes.container}>
         <div className={classes.innerContainer}>
           <div className={classes.content}>{props.children}</div>
-            </div>
+        </div>
+      </div>
+      {isLoggedIn ? <div className={[classes.container, classes.friendslistContainer].join(' ')}>
+        <div className={[classes.innerContainer, classes.friendslistInnerContainer].join(' ')}>
+          <div className={classes.friends_list_content}>
+            <Tabs>
+              <TabList>
+                <Tab>Friends List</Tab>
+                <Tab>Friend Requests</Tab>
+              </TabList>
+              <TabPanel>
+                <UserFriendslist/>
+              </TabPanel>
+              <TabPanel>
+                <UserFriendsRequestslist/>
+              </TabPanel>
+            </Tabs>
           </div>
+        </div>
+      </div>: <></>}
+      
     </div>
   );
 };

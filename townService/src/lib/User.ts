@@ -1,6 +1,6 @@
 // User class representing a user in the system
 export interface UserSerialized {
-  id?: string;
+  id: string;
   email: string;
   displayName: string;
   createdAt: string;
@@ -9,7 +9,7 @@ export interface UserSerialized {
 }
 
 export default class User {
-  id: string | undefined;
+  id: string;
 
   email: string;
 
@@ -24,12 +24,12 @@ export default class User {
   constructor(
     email: string,
     displayName: string,
+    id: string,
     createdAt?: Date,
     lastLoginAt?: Date,
     photoURL?: string,
-    id?: string | undefined,
   ) {
-    this.id = id || undefined;
+    this.id = id;
     this.email = email;
     this.displayName = displayName;
     this.createdAt = createdAt || new Date();
@@ -82,6 +82,6 @@ export default class User {
     const createdAt = new Date(parsedData.createdAt);
     const lastLoginAt = new Date(parsedData.lastLoginAt);
 
-    return new User(email, displayName, createdAt, lastLoginAt, photoURL, id);
+    return new User(email, displayName, id, createdAt, lastLoginAt, photoURL);
   }
 }

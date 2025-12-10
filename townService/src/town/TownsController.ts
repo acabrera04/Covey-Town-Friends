@@ -232,7 +232,7 @@ export class TownsController extends Controller {
     // Connect the client to the socket.io broadcast room for this town
     socket.join(town.townID);
 
-    const newPlayer = await town.addPlayer(finalUsername, socket);
+    const newPlayer = await town.addPlayer(finalUsername, socket, idToken);
     assert(newPlayer.videoToken);
     socket.emit('initialize', {
       userID: newPlayer.id,

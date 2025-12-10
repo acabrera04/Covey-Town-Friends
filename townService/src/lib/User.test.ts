@@ -8,7 +8,7 @@ describe('townService User', () => {
   it('toJSON produces ISO date strings and expected keys', () => {
     const createdAt = new Date('2022-01-01T00:00:00.000Z');
     const lastLoginAt = new Date('2022-02-02T12:34:56.789Z');
-    const u = new User('a@b.c', 'Display', createdAt, lastLoginAt, 'http://photo', 'u1');
+    const u = new User('a@b.c', 'Display', 'u1', createdAt, lastLoginAt, 'http://photo');
 
     const j = u.toJSON();
 
@@ -28,7 +28,7 @@ describe('townService User', () => {
   });
 
   it('toJSON omits photoURL when empty', () => {
-    const u = new User('b@c.d', 'NoPhoto');
+    const u = new User('b@c.d', 'NoPhoto', 'u1');
     const j = u.toJSON();
     expect(j.photoURL).toBeUndefined();
   });
@@ -67,7 +67,7 @@ describe('townService User', () => {
    * to Date objects when none are supplied.
    */
   it('constructor defaults createdAt and lastLoginAt to now when omitted', () => {
-    const u = new User('x@y.z', 'X');
+    const u = new User('x@y.z', 'X', 'uq1');
     expect(u.createdAt instanceof Date).toBeTruthy();
     expect(u.lastLoginAt instanceof Date).toBeTruthy();
   });

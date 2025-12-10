@@ -10,7 +10,12 @@ import ConversationArea from '../components/Town/interactables/ConversationArea'
 import GameArea from '../components/Town/interactables/GameArea';
 import ViewingArea from '../components/Town/interactables/ViewingArea';
 import { LoginController } from '../contexts/LoginControllerContext';
-import { FriendsService, TownsService, TownsServiceClient } from '../generated/client';
+import {
+  FriendsService,
+  TownsService,
+  TownsServiceClient,
+  UsersService,
+} from '../generated/client';
 import useTownController from '../hooks/useTownController';
 import {
   ChatMessage,
@@ -142,6 +147,15 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
   private _friendsService: FriendsService;
 
   /**
+   * The REST API client to access the usersService
+   */
+  private _usersService: UsersService;
+
+  public get usersService() {
+    return this._usersService;
+  }
+
+  /**
    * The login controller is used by the frontend application to manage logging in to a town,
    * and is also used to log out of a town.
    */
@@ -253,6 +267,7 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
     const townsServiceClient = new TownsServiceClient({ BASE: url });
     this._townsService = townsServiceClient.towns;
     this._friendsService = townsServiceClient.friends;
+    this._usersService = townsServiceClient.users;
     this.registerSocketListeners();
   }
 
@@ -611,9 +626,8 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
    * Send a friend request to another user
    * @param receiverId The ID of the user to send the request to
    */
-  async sendFriendRequest(receiverId: string) {
-    const senderId = this.userID; // Using userID from the authenticated session
-    await this._friendsService.sendFriendRequest({
+  async sendFriendRequest(senderId: string, receiverId: string) {
+    return this._friendsService.sendFriendRequest({
       senderId,
       receiverId,
     });
@@ -656,6 +670,13 @@ export default class TownController extends (EventEmitter as new () => TypedEmit
    */
   async getFriends() {
     return this._friendsService.getFriends(this._firebaseUID || this.userID);
+  }
+
+  /**
+   * Get the list of friend requests for the current user
+   */
+  async getFriendRequests() {
+    return this._friendsService.getPendingRequests(this._firebaseUID || this.userID);
   }
 
   /**

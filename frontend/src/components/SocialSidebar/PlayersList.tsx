@@ -1,8 +1,9 @@
-import { Box, Heading, ListItem, OrderedList, Tooltip } from '@chakra-ui/react';
+import { Box, Heading, ListItem, OrderedList, Stack, Tooltip } from '@chakra-ui/react';
 import React from 'react';
 import { usePlayers } from '../../classes/TownController';
 import useTownController from '../../hooks/useTownController';
 import PlayerName from './PlayerName';
+import SendFriendRequest from '../Friends/SendFriendRequest';
 
 /**
  * Lists the current players in the town, along with the current town's name and ID
@@ -28,7 +29,10 @@ export default function PlayersInTownList(): JSX.Element {
       <OrderedList>
         {sorted.map(player => (
           <ListItem key={player.id}>
-            <PlayerName player={player} />
+            <Stack direction='row' justifyContent='space-between'>
+              <PlayerName player={player} />
+              <SendFriendRequest player={player} />
+            </Stack>
           </ListItem>
         ))}
       </OrderedList>
