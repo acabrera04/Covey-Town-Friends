@@ -33,7 +33,6 @@ export class FriendController extends Controller {
     return result.toJSON();
   }
 
-
   @Get('requests/{userId}')
   public async getPendingRequests(@Path() userId: string): Promise<FriendRequestSerialized[]> {
     const requests = await this._friendService.getPendingRequests(userId);
