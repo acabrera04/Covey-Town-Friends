@@ -100,7 +100,7 @@ export default function Login(): JSX.Element {
     } catch (err) {
       toast({
         title: 'Login failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: 'Invalid account information',
         status: 'error',
       });
     }
