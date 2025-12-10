@@ -8,7 +8,7 @@ export default function FriendSearch(): JSX.Element {
   const loginController = useLoginController();
   const [nameToSearch, setNameToSearch] = useState<string>('');
   const [firebaseIdToken, setFirebaseIdToken] = useState<string | undefined>(undefined);
-  const { friendsService } = loginController;
+  const { friendsService, usersService } = loginController;
   const toast = useToast();
 
   useEffect(() => {
@@ -28,8 +28,8 @@ export default function FriendSearch(): JSX.Element {
       // Cannot send a friend request without a userId.
       return;
     }
-    // TODO: Get newFriendId from user class
-    const newFriendId = 'temp';
+
+    const newFriendId = await usersService.getUserId(nameToSearch);
 
     try {
       await friendsService.sendFriendRequest({
