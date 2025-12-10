@@ -92,6 +92,7 @@ describe('FriendService', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGet.mockReset();
     friendFuncs = new FriendService();
     FriendService.clearCacheForTests();
 
@@ -292,16 +293,7 @@ describe('FriendService', () => {
     });
 
     it('clears cache for both users after accepting friend request', async () => {
-      // Mock retrieving request
-      mockGet.mockResolvedValueOnce({
-        exists: true,
-        data: () => ({
-          senderId: senderID,
-          receiverId: receiverID,
-          status: 'pending',
-          createdAt: new Date(),
-        }),
-      });
+
 
       // Pre-populate cache
       const mockFriendDocs = [{ data: () => ({ users: [senderID, 'oldFriend'] }) }];
