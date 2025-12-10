@@ -1,7 +1,16 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
 import { FriendRequestSerialized } from '../../generated/client';
-import { Box, Button, Heading, Table, Tr, Td, Tbody, useToast, Stack } from '@chakra-ui/react';
+import {
+  Box,
+  Button,
+  Heading,
+  useToast,
+  Stack,
+  OrderedList,
+  ListItem,
+  Text,
+} from '@chakra-ui/react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../../lib/firebase';
 
@@ -104,35 +113,29 @@ export default function UserFriendsRequestslist(): JSX.Element {
   };
 
   return (
-    <>
-      <Box overflowY='scroll'>
-        <Heading as='h2' fontSize='l'>
-          Friend Requests
-        </Heading>
-        <Table variant='unstyled' size='sm'>
-          <Tbody>
-            {requests
-              .filter(request => request.receiverId === firebaseIdToken)
-              .map(request => {
-                return (
-                  <Tr key={request.id}>
-                    <Td role='cell'>{usernames[request.senderId] || request.senderId}</Td>
-                    <Td role='cell'>
-                      <Stack direction='row' spacing='2'>
-                        <Button size='xs' onClick={() => handleAcceptRequest(request.id)}>
-                          Accept
-                        </Button>
-                        <Button size='xs' onClick={() => handleCancelRequest(request.id)}>
-                          Decline
-                        </Button>
-                      </Stack>
-                    </Td>
-                  </Tr>
-                );
-              })}
-          </Tbody>
-        </Table>
-      </Box>
-    </>
+    <Box overflowY='scroll'>
+      <Heading as='h2' fontSize='l'>
+        Friend Requests
+      </Heading>
+      <OrderedList>
+        {requests
+          .filter(request => request.receiverId === firebaseIdToken)
+          .map(request => {
+            return (
+              <ListItem key={request.id}>
+                <Stack direction='row' justifyContent='space-between'>
+                  <Text align='left'> {usernames[request.senderId] || request.senderId} </Text>
+                  <Button size='xs' onClick={() => handleAcceptRequest(request.id)}>
+                    Accept
+                  </Button>
+                  <Button size='xs' onClick={() => handleCancelRequest(request.id)}>
+                    Decline
+                  </Button>
+                </Stack>
+              </ListItem>
+            );
+          })}
+      </OrderedList>
+    </Box>
   );
 }
