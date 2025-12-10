@@ -164,6 +164,7 @@ export default function TownSelection(): JSX.Element {
     });
 
     return () => unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updateTownListings = useCallback(() => {
