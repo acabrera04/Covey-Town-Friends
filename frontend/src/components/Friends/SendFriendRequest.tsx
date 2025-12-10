@@ -144,9 +144,13 @@ export default function SendFriendRequest({ player }: PlayerNameProps): JSX.Elem
   return (
     <>
       {!sentRequestid ? (
-        <Button onClick={handleSendFriendRequest}>Add</Button>
+        <Button size='xs' onClick={handleSendFriendRequest}>
+          Add
+        </Button>
       ) : (
-        <Button onClick={handleCancelFriendRequest}>Cancel</Button>
+        <Button size='xs' onClick={handleCancelFriendRequest}>
+          Cancel
+        </Button>
       )}
     </>
   );

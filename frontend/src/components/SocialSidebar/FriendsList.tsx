@@ -1,4 +1,14 @@
-import { Box, Button, Heading, Table, Thead, Tr, Th, Td, Tbody, useToast } from '@chakra-ui/react';
+import {
+  Box,
+  Button,
+  Heading,
+  useToast,
+  OrderedList,
+  ListItem,
+  HStack,
+  Text,
+  Stack,
+} from '@chakra-ui/react';
 import React, { useCallback, useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
 import { auth } from '../../lib/firebase';
@@ -61,32 +71,24 @@ export default function UserFriendslist(): JSX.Element {
   };
 
   return (
-    <>
-      <Heading p='4' as='h4' size='md' alignContent='middle'>
-        Friends List
+    <Box overflowY='scroll'>
+      <Heading as='h2' fontSize='l'>
+        Friends
       </Heading>
-      <Box overflowY='scroll'>
-        <Table>
-          <Thead>
-            <Tr>
-              <Th>Friends</Th>
-              <Th>Actions</Th>
-            </Tr>
-          </Thead>
-          <Tbody>
-            {friends.map(friend => {
-              return (
-                <Tr key={friend.id}>
-                  <Td role='cell'>{friend.displayName}</Td>
-                  <Td role='cell'>
-                    <Button onClick={() => handleRemoveFriend(friend.id)}>Remove</Button>
-                  </Td>
-                </Tr>
-              );
-            })}
-          </Tbody>
-        </Table>
-      </Box>
-    </>
+      <OrderedList>
+        {friends.map(friend => {
+          return (
+            <ListItem key={friend.id}>
+              <Stack direction='row' justifyContent='space-between'>
+                <Text align='left'> {friend.displayName} </Text>
+                <Button size='xs' onClick={() => handleRemoveFriend(friend.id)}>
+                  Remove
+                </Button>
+              </Stack>
+            </ListItem>
+          );
+        })}
+      </OrderedList>
+    </Box>
   );
 }
