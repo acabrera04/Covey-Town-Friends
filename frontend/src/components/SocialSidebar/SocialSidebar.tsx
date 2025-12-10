@@ -2,6 +2,8 @@ import { Heading, StackDivider, VStack } from '@chakra-ui/react';
 import React from 'react';
 import InteractableAreasList from './InteractableAreasList';
 import PlayersList from './PlayersList';
+import FriendRequestsList from './FriendRequestsList';
+import FriendsList from './FriendsList';
 
 export default function SocialSidebar(): JSX.Element {
   return (
@@ -19,6 +21,8 @@ export default function SocialSidebar(): JSX.Element {
         Players In This Town
       </Heading>
       <PlayersList />
+      <FriendsList />
+      <FriendRequestsList />
       <InteractableAreasList />
     </VStack>
   );

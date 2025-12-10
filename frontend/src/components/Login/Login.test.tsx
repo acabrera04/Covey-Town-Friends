@@ -298,14 +298,14 @@ describe('Login component', () => {
       fireEvent.change(emailInput, { target: { value: 'test@example.com' } });
       fireEvent.change(passwordInput, { target: { value: 'secret123' } });
 
-      mockSignInWithEmailAndPassword.mockRejectedValue(new Error('Bad credentials'));
+      mockSignInWithEmailAndPassword.mockRejectedValue(new Error());
 
       fireEvent.click(screen.getByTestId('loginButton'));
 
       await waitFor(() =>
         expect(mockToast).toBeCalledWith({
           title: 'Login failed',
-          description: 'Bad credentials',
+          description: 'Invalid account information',
           status: 'error',
         }),
       );

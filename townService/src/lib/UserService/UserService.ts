@@ -138,6 +138,24 @@ export default class UserService {
   }
 
   /**
+   * Get the username for a given userId
+   * @param userId The userId to look up
+   * @returns The username if found, otherwise null
+   */
+  async getUsernameById(userId: string): Promise<string | null> {
+    try {
+      const snapshot = await db.collection('usernames').where('userId', '==', userId).get();
+      if (snapshot.empty) {
+        return null;
+      }
+      return snapshot.docs[0].id;
+    } catch (err) {
+      logError(err);
+      return null;
+    }
+  }
+
+  /**
    * Create or update a user profile in Firestore.
    * @param userId The Firebase UID of the user
    * @param data The user data to save

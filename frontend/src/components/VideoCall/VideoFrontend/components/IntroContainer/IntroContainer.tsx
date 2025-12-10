@@ -12,6 +12,7 @@ import UserFriendslist from '../../../../SocialSidebar/FriendsList';
 import { auth } from '../../../../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import FriendSearch from '../../../../SocialSidebar/FriendSearch';
+import UserFriendsRequestslist from '../../../../SocialSidebar/FriendRequestsList';
 
 
 const useStyles = makeStyles((theme: Theme) => ({
@@ -143,7 +144,7 @@ const IntroContainer = (props: IntroContainerProps) => {
                 <UserFriendslist/>
               </TabPanel>
               <TabPanel>
-                {/* TODO: Display incoming friend requests here */}
+                <UserFriendsRequestslist/>
               </TabPanel>
               <TabPanel>
                 <FriendSearch/>

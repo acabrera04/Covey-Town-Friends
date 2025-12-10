@@ -38,6 +38,12 @@ export class UserController extends Controller {
     return successfullyReserved;
   }
 
+  @Get('username/{userId}')
+  public async getUsernameById(@Path() userId: string): Promise<string | null> {
+    const username = await this._userService.getUsernameById(userId);
+    return username;
+  }
+
   @Post('profile')
   public async saveUserProfile(@Body() requestBody: CreateUserRequest): Promise<void> {
     const { userId, displayName, email, photoURL } = requestBody;

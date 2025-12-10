@@ -29,8 +29,9 @@ import { Town } from '../../generated/client';
 import useLoginController from '../../hooks/useLoginController';
 import TownController from '../../classes/TownController';
 import useVideoContext from '../VideoCall/VideoFrontend/hooks/useVideoContext/useVideoContext';
-import { auth } from '../../lib/firebase';
+import { auth, db } from '../../lib/firebase';
 import { onIdTokenChanged, updateProfile } from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 
 export default function TownSelection(): JSX.Element {
   const [userName, setUserName] = useState<string>('');
@@ -129,6 +130,32 @@ export default function TownSelection(): JSX.Element {
         try {
           const idToken = await user.getIdToken();
 
+          // Check if user document exists
+          const userDocRef = doc(db, 'users', user.uid);
+          const userDocSnap = await getDoc(userDocRef);
+
+          if (!userDocSnap.exists()) {
+            // Create new user document
+            await setDoc(userDocRef, {
+              displayName: user.displayName || '',
+              email: user.email || '',
+              photoURL: user.photoURL || '',
+              createdAt: serverTimestamp(),
+              lastLoginAt: serverTimestamp(),
+            });
+          } else {
+            // Update lastLoginAt for existing users
+            await setDoc(
+              userDocRef,
+              {
+                displayName: user.displayName || '',
+                email: user.email || '',
+                photoURL: user.photoURL || '',
+                lastLoginAt: serverTimestamp(),
+              },
+              { merge: true },
+            );
+          }
           if (user.displayName) {
             setUserName(user.displayName);
             setUpdateUserName(user.displayName);
@@ -328,12 +355,13 @@ export default function TownSelection(): JSX.Element {
     },
     [
       userName,
-      loginController,
       firebaseIdToken,
+      loginController,
       videoConnect,
       setTownController,
       toast,
       usersService,
+      usernameErrorToast,
     ],
   );
 
