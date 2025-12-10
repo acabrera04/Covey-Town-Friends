@@ -30,19 +30,32 @@ export default function FriendSearch(): JSX.Element {
     }
 
     const newFriendId = await usersService.getUserId(nameToSearch);
-
+    if (!newFriendId) {
+      toast({
+        title: 'Failed to send friend request',
+        description: 'Unable to find user with that username',
+        status: 'error',
+      });
+      return;
+    }
     try {
       await friendsService.sendFriendRequest({
         senderId: firebaseIdToken,
         receiverId: newFriendId,
       });
     } catch (err) {
+      console.log(err);
       toast({
         title: 'Failed to send friend request',
-        description: 'Are you sure a user exists with that username?',
+        description: err instanceof Error ? err.message : 'Unknown Error',
         status: 'error',
       });
     } finally {
+      toast({
+        title: 'Friend Request Sent!',
+        description: `I'm sure ${nameToSearch} will get back to you soon...`,
+        status: 'success',
+      });
       setNameToSearch('');
     }
   };
