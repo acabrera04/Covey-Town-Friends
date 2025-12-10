@@ -39,7 +39,7 @@ export default function FriendSearch(): JSX.Element {
     } catch (err) {
       toast({
         title: 'Failed to send friend request',
-        description: err instanceof Error ? err.message : 'Unkown error',
+        description: 'Are you sure a user exists with that username?',
         status: 'error',
       });
     } finally {
