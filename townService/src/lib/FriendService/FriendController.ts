@@ -34,9 +34,9 @@ export class FriendController extends Controller {
   }
 
   /**
-   * Accepts a friend request
-   * @param requestId The ID of the friend request
-   * @returns {FriendshipSerialized}
+   * Gets all pending friend requests.
+   * @param userId The ID of the user we are checking for incoming requests.
+   * @returns {FriendRequestSerialized[]}
    */
   @Get('requests/{userId}')
   public async getPendingRequests(@Path() userId: string): Promise<FriendRequestSerialized[]> {
