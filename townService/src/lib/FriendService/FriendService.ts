@@ -95,6 +95,7 @@ export default class FriendService {
   // Clear the entire cache (workaround for unit testing)
   static clearCacheForTests() {
     FriendService._friendsCache.clear();
+    FriendService._requestsCache.clear();
   }
 
   // Get all friends for a user
