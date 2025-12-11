@@ -190,11 +190,6 @@ export default class FriendService {
     });
   }
 
-  private async _updateFriendRequest(id: string, updatedRequestStatus: string): Promise<void> {
-    const friendRequestsRef = db.collection('friend_requests');
-    await friendRequestsRef.doc(id).update('status', updatedRequestStatus);
-  }
-
   private async _getFriendRequest(id: string): Promise<FriendRequest> {
     const friendRequestsRef = db.collection('friend_requests');
     const docSnapshot = await friendRequestsRef.doc(id).get();
