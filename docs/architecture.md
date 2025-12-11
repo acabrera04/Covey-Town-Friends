@@ -25,6 +25,45 @@ sequenceDiagram
     deactivate B
 ```
 
+### System Architecture
+
+The following diagram shows the high-level architecture of the system, including the interaction between the Frontend, Backend Services, and Firebase/Firestore components.
+
+```mermaid
+graph LR
+    subgraph Auth [ ]
+        direction TB
+        FA[(Firebase Auth)]
+    end
+    
+    FE[Frontend]
+    
+    subgraph Backend [Backend / TownService]
+        direction TB
+        TS[Towns Service]
+        FS[Friends Service]
+        US[Users Service]
+    end
+    
+    subgraph Database [Firestore]
+        direction TB
+        DB_F[(Friends)]
+        DB_FR[(Friend Requests)]
+        DB_U[(Username / Users)]
+    end
+
+    FA <-->|Auth Details / Firebase UUID| FE
+    FE <--> TS
+    FE <--> FS
+    FE <--> US
+    
+    FS <--> DB_F
+    FS <--> DB_FR
+    US <--> DB_U
+    
+    style Auth fill:transparent,stroke:none
+```
+
 ## Key components
 
 ### Backend
