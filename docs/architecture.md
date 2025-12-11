@@ -100,6 +100,11 @@ class TownController{
 }
 ```
 
+### Authentication
+
+The frontend uses Firebase Authentication to handle user sign-in and sign-up. The Firebase initialization and auth configuration are located in `frontend/src/lib/firebase.ts`. This file initializes the Firebase app with the project configuration and exports the `auth` instance, which is used throughout the frontend to manage user sessions.
+
+
 ## Event flows
 
 ### Before joining a town
