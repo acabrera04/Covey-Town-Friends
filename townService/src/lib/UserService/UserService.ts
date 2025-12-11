@@ -1,3 +1,4 @@
+import { Transaction, DocumentSnapshot } from 'firebase-admin/firestore';
 import admin, { db } from '../FirebaseAdmin';
 import { logError } from '../../Utils';
 
@@ -25,6 +26,47 @@ export default class UserService {
   }
 
   /**
+   * Helper function for grabbing usernameDoc from firestore.
+   * @param transaction
+   * @param username
+   * @returns a firebase document if document exists, else undefined.
+   */
+  private async _getUsernameDoc(
+    transaction: Transaction,
+    username: string,
+  ): Promise<DocumentSnapshot | undefined> {
+    const usernameRef = db.collection('usernames').doc(username.toLowerCase());
+    const usernameDoc = await transaction.get(usernameRef);
+    if (usernameDoc.exists) {
+      return usernameDoc;
+    }
+    return undefined;
+  }
+
+  async getUserId(username: string): Promise<string | undefined> {
+    let userId;
+    try {
+      await db.runTransaction(async transaction => {
+        const usernameDoc = await this._getUsernameDoc(transaction, username);
+        if (!usernameDoc) {
+          userId = undefined;
+          return;
+        }
+        const data = usernameDoc.data();
+        if (!data) {
+          throw new Error(
+            'Unable to get userId from the document when checking username availability',
+          );
+        }
+        userId = data.userId;
+      });
+    } catch (err) {
+      userId = undefined;
+    }
+    return userId;
+  }
+
+  /**
    * Check if a username is already taken by another user.
    * @param username The username to check
    * @param excludeUserId (Optional) User ID to exclude from the check (i.e. updating own profile)
@@ -36,11 +78,8 @@ export default class UserService {
     try {
       await db.runTransaction(async transaction => {
         // Get the usernames document, if it exists
-        const usernameRef = db.collection('usernames').doc(username.toLowerCase());
-        const usernameDoc = await transaction.get(usernameRef);
-
-        // If a document exists for the given username
-        if (usernameDoc.exists) {
+        const usernameDoc = await this._getUsernameDoc(transaction, username);
+        if (usernameDoc) {
           if (!excludeUserId) {
             // If no userId has been passed, there's no chance
             // that the existing doc already belongs to the requesting user

@@ -57,7 +57,6 @@ export default function TownSelection(): JSX.Element {
       return;
     }
     const thisUsername = newUsername?.toLowerCase() || auth.currentUser?.displayName.toLowerCase();
-    console.log(`Validating username... ${thisUsername}`);
     if (thisUsername.length < 4) {
       toast({
         title: 'Username must be at least 4 characters!',
@@ -75,7 +74,6 @@ export default function TownSelection(): JSX.Element {
       if (usernameReserved) {
         setInvalidName(false);
         await updateProfile(auth.currentUser, { displayName: newUsername });
-        await auth.currentUser?.getIdToken(true);
         return;
       } else {
         toast({
@@ -85,8 +83,6 @@ export default function TownSelection(): JSX.Element {
         setInvalidName(true);
       }
     } catch (err) {
-      console.log(`Failed to check & reserve username: ${thisUsername}`);
-      console.log(err);
       setInvalidName(true);
       toast({
         title: 'Unable to verify username',
@@ -96,22 +92,13 @@ export default function TownSelection(): JSX.Element {
     }
   };
 
-  const usernameErrorToast = () => {
+  const usernameErrorToast = useCallback(() => {
     toast({
       title: 'Username is already taken',
       description: `Please choose a different username`,
       status: 'error',
     });
-  };
-
-  // Run initial username check only when the user becomes logged in (not on every render)
-  useEffect(() => {
-    if (firebaseIdToken) {
-      checkUsername();
-    }
-    // intentionally run when isLoggedIn changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firebaseIdToken]);
+  }, [toast]);
 
   const updateFriends = useCallback(() => {
     if (firebaseIdToken) {
@@ -129,6 +116,7 @@ export default function TownSelection(): JSX.Element {
       if (user) {
         try {
           const idToken = await user.getIdToken();
+          checkUsername();
 
           // Check if user document exists
           const userDocRef = doc(db, 'users', user.uid);
@@ -176,6 +164,7 @@ export default function TownSelection(): JSX.Element {
     });
 
     return () => unsubscribe();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const updateTownListings = useCallback(() => {
@@ -236,6 +225,12 @@ export default function TownSelection(): JSX.Element {
           return;
         }
         await updateProfile(auth.currentUser, { displayName: updateUserName });
+        await usersService.saveUserProfile({
+          userId: auth.currentUser.uid,
+          displayName: updateUserName,
+          email: auth.currentUser.email || '',
+          photoURL: auth.currentUser.photoURL || '',
+        });
       }
       setUserName(updateUserName);
       toast({

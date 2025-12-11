@@ -11,6 +11,7 @@ import { useLocation } from 'react-router-dom';
 import UserFriendslist from '../../../../SocialSidebar/FriendsList';
 import { auth } from '../../../../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
+import FriendSearch from '../../../../SocialSidebar/FriendSearch';
 import UserFriendsRequestslist from '../../../../SocialSidebar/FriendRequestsList';
 
 
@@ -137,12 +138,16 @@ const IntroContainer = (props: IntroContainerProps) => {
               <TabList>
                 <Tab>Friends List</Tab>
                 <Tab>Friend Requests</Tab>
+                <Tab>Find Friends</Tab>
               </TabList>
               <TabPanel>
                 <UserFriendslist/>
               </TabPanel>
               <TabPanel>
                 <UserFriendsRequestslist/>
+              </TabPanel>
+              <TabPanel>
+                <FriendSearch/>
               </TabPanel>
             </Tabs>
           </div>
