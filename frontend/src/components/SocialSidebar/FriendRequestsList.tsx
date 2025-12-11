@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
-import { FriendRequestSerialized } from '../../generated/client';
+import { ApiError, FriendRequestSerialized } from '../../generated/client';
 import {
   Box,
   Button,
@@ -87,9 +87,20 @@ export default function UserFriendsRequestslist(): JSX.Element {
         status: 'success',
       });
     } catch (err) {
+      let errorMessage;
+      if (err instanceof ApiError) {
+        const body = err.body;
+        if (body && typeof body.message === 'string') {
+          errorMessage = body.message;
+        } else if (typeof err.message === 'string') {
+          errorMessage = err.message;
+        }
+      } else {
+        errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      }
       toast({
         title: 'Accepting request failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: errorMessage,
         status: 'error',
       });
     }
@@ -104,9 +115,20 @@ export default function UserFriendsRequestslist(): JSX.Element {
         status: 'success',
       });
     } catch (err) {
+      let errorMessage;
+      if (err instanceof ApiError) {
+        const body = err.body;
+        if (body && typeof body.message === 'string') {
+          errorMessage = body.message;
+        } else if (typeof err.message === 'string') {
+          errorMessage = err.message;
+        }
+      } else {
+        errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      }
       toast({
         title: 'Declining request failed',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: errorMessage,
         status: 'error',
       });
     }
