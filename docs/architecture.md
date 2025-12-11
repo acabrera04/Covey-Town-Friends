@@ -119,6 +119,27 @@ The `UserService` (`townService/src/lib/UserService/UserService.ts`) handles use
 
 It uses Firestore collections `users` and `usernames`.
 
+```mermaid
+classDiagram
+    class UsersService {
+        +checkUsername(username, excludedUserId?)
+        +checkAndReserve(username, userId, oldUsername?)
+        +getUsernameById(userId)
+        +saveUserProfile(requestBody)
+        +getUserId(username)
+    }
+
+    class FriendsService {
+        +sendFriendRequest(requestBody)
+        +getPendingRequests(userId)
+        +acceptFriendRequest(requestId)
+        +rejectFriendRequest(requestId)
+        +cancelFriendRequest(requestId)
+        +removeFriend(userId, friendId)
+        +getFriends(userId)
+    }
+```
+
 ### Frontend
 
 ```mermaid
