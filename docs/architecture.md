@@ -25,6 +25,45 @@ sequenceDiagram
     deactivate B
 ```
 
+### System Architecture
+
+The following diagram shows the high-level architecture of the system, including the interaction between the Frontend, Backend Services, and Firebase/Firestore components.
+
+```mermaid
+graph LR
+    subgraph Auth [ ]
+        direction TB
+        FA[(Firebase Auth)]
+    end
+    
+    FE[Frontend]
+    
+    subgraph Backend [Backend / TownService]
+        direction TB
+        TS[Towns Service]
+        FS[Friends Service]
+        US[Users Service]
+    end
+    
+    subgraph Database [Firestore]
+        direction TB
+        DB_F[(Friends)]
+        DB_FR[(Friend Requests)]
+        DB_U[(Username / Users)]
+    end
+
+    FA <-->|Auth Details / Firebase UUID| FE
+    FE <--> TS
+    FE <--> FS
+    FE <--> US
+    
+    FS <--> DB_F
+    FS <--> DB_FR
+    US <--> DB_U
+    
+    style Auth fill:transparent,stroke:none
+```
+
 ## Key components
 
 ### Backend
@@ -56,6 +95,51 @@ class Town{
 
 ```
 
+
+### Services
+
+In addition to the `TownsController`, the backend includes services for managing user data and social features using Firebase Firestore.
+
+#### FriendService
+
+The `FriendService` (`townService/src/lib/FriendService/FriendService.ts`) manages friend requests and friendships. It allows logged in users to:
+- Send, accept, reject, and cancel friend requests.
+- Remove friends.
+- View their list of friends and pending requests.
+
+It uses Firestore collections `friend_requests` and `friendships` to store this data.
+
+#### UserService
+
+The `UserService` (`townService/src/lib/UserService/UserService.ts`) handles user profile management. It allows:
+- Checking if a username is taken.
+- Reserving usernames.
+- Retrieving user IDs by username.
+- Creating and updating user profiles (display name, email, etc.).
+
+It uses Firestore collections `users` and `usernames`.
+
+```mermaid
+classDiagram
+    class UsersService {
+        +checkUsername(username, excludedUserId?)
+        +checkAndReserve(username, userId, oldUsername?)
+        +getUsernameById(userId)
+        +saveUserProfile(requestBody)
+        +getUserId(username)
+    }
+
+    class FriendsService {
+        +sendFriendRequest(requestBody)
+        +getPendingRequests(userId)
+        +acceptFriendRequest(requestId)
+        +rejectFriendRequest(requestId)
+        +cancelFriendRequest(requestId)
+        +removeFriend(userId, friendId)
+        +getFriends(userId)
+    }
+```
+
 ### Frontend
 
 ```mermaid
@@ -75,6 +159,11 @@ class TownController{
     +removeListener(eventName, listener)
 }
 ```
+
+### Authentication
+
+The frontend uses Firebase Authentication to handle user sign-in and sign-up. The Firebase initialization and auth configuration are located in `frontend/src/lib/firebase.ts`. This file initializes the Firebase app with the project configuration and exports the `auth` instance, which is used throughout the frontend to manage user sessions.
+
 
 ## Event flows
 
