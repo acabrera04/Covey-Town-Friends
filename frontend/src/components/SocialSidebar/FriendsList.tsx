@@ -12,7 +12,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
 import { auth } from '../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
-import { UserSerialized } from '../../generated/client';
+import { ApiError, UserSerialized } from '../../generated/client';
 
 /**
  * A list of the current User's friends
@@ -61,9 +61,20 @@ export default function UserFriendslist(): JSX.Element {
         await friendsService.removeFriend(firebaseIdToken, friendFirebaseUid);
       else throw new Error('Users is not logged in');
     } catch (err) {
+      let errorMessage;
+      if (err instanceof ApiError) {
+        const body = err.body;
+        if (body && typeof body.message === 'string') {
+          errorMessage = body.message;
+        } else if (typeof err.message === 'string') {
+          errorMessage = err.message;
+        }
+      } else {
+        errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      }
       toast({
         title: 'Removing friend faied',
-        description: err instanceof Error ? err.message : 'Unknown error',
+        description: errorMessage,
         status: 'error',
       });
     }

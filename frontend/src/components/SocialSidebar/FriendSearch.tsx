@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import useLoginController from '../../hooks/useLoginController';
 import { auth } from '../../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
+import { ApiError } from '../../generated/client';
 
 export default function FriendSearch(): JSX.Element {
   const loginController = useLoginController();
@@ -60,9 +61,20 @@ export default function FriendSearch(): JSX.Element {
       });
     } catch (err) {
       console.log(err);
+      let errorMessage;
+      if (err instanceof ApiError) {
+        const body = err.body;
+        if (body && typeof body.message === 'string') {
+          errorMessage = body.message;
+        } else if (typeof err.message === 'string') {
+          errorMessage = err.message;
+        }
+      } else {
+        errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      }
       toast({
         title: 'Failed to send friend request',
-        description: err instanceof Error ? err.message : 'Unknown Error',
+        description: errorMessage,
         status: 'error',
       });
     } finally {
