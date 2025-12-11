@@ -56,6 +56,30 @@ class Town{
 
 ```
 
+
+### Services
+
+In addition to the `TownsController`, the backend includes services for managing user data and social features using Firebase Firestore.
+
+#### FriendService
+
+The `FriendService` (`townService/src/lib/FriendService/FriendService.ts`) manages friend requests and friendships. It allows logged in users to:
+- Send, accept, reject, and cancel friend requests.
+- Remove friends.
+- View their list of friends and pending requests.
+
+It uses Firestore collections `friend_requests` and `friendships` to store this data.
+
+#### UserService
+
+The `UserService` (`townService/src/lib/UserService/UserService.ts`) handles user profile management. It allows:
+- Checking if a username is taken.
+- Reserving usernames.
+- Retrieving user IDs by username.
+- Creating and updating user profiles (display name, email, etc.).
+
+It uses Firestore collections `users` and `usernames`.
+
 ### Frontend
 
 ```mermaid
