@@ -47,7 +47,7 @@ To create accounts and configure your local environment:
 5. Create a new project and enter it's console.
 6. Under the build tab, enable `Firestore Database`.
 7. When setting up `Firestore Database`, select the standard edition and start in test mode.
-8. You also need to update the rules. In your database, navigate to `Rules`. In the textbook, copy and paste the rules provided at the bottom of this document. Click publish to update the rules.
+8. You also need to update the rules. In your database, navigate to `Rules`. In the text box, copy and paste the rules provided at the bottom of this document. Click publish to update the rules.
 8. Click the cog next to `Project Overview` to open project settings. Navigate to `Service Accounts` and under `Firebase Admin SDK`, press `Generate new private key` to download the keys in a json file.
 9. Extend the existing `.env` file in the `townService` directory with the `project_id`, `private_key`, and `client_email` fields from the JSON key file. Note to copy everything within the doube quotes from the values, including the newine characters in `private_key`
 10. **Additionally, repace `coveytown-g14` on line 17 in `townService/src/lib/FirebaseAdmin.ts` with the correct projectId from the `.env` file you just created. It will not work if you not update this.**
