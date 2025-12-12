@@ -87,7 +87,7 @@ automatically connect to the town with the friendly name "DEBUG_TOWN" (creating 
 1. Open the firebase console again to the project you created when setting up the backend.
 2. Under the build tab, select `Authentication` and enable it. In `Authentication`, enable email/password and Google authentication. For Google authentication, select your support email in the drop down box. 
 3. In `Authentication`, go to `Settings` -> `Authorized Domains` to enable the domain you are running Covey.Town on. By default, localhost is already enabled.
-4. Click the cog next to `Project Overview` to open the Project Settings. In `General`, scroll down to go to `Your Apps`. Click the icon that looks like `</>` to register a web app. Give the app whatever nickname you like and click `Use npm` to set up the firebase SDK. The firebase package is aready included in the node packages. Cick the `config` option and press `Copy to clipboard` icon on the bottom right corner to copy the `firebaseConfig`
+4. Click the cog next to `Project Overview` to open the Project Settings. In `General`, scroll down to go to `Your Apps`. Click the icon that looks like `</>` to register a web app. Give the app whatever nickname you like and click `Use npm` to set up the firebase SDK. The firebase package is aready included in the node packages. Copy the `const firebaseConfig` block from the firebase npm initialization code that has now been generated.
 5. Using the `firebaseConfig` block that you just copied, navigate to `frontend/src/lib/firebase.ts`. Repace lines 10-18 with the config that you just copied to setup firebase authentication with your Firebase project. Ensure that there are no lint errors after pasting.
 
 
