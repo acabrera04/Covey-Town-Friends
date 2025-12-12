@@ -44,11 +44,13 @@ To create accounts and configure your local environment:
 | `TWILIO_API_AUTH_TOKEN` | Visible on your twilio account dashboard. |
 
 4. Go to [Firebase](https://firebase.google.com/) and create an account. 
-5. Create a new project and enable the Firestore Database and Authentication.
-6. Authentication should at minimum enable email/password and Google authentication. 
-7. In the project settings, enable whatever environment you are running covey.town in (localhost, etc.)
-8. Follow the [instructions](https://docs.cloud.google.com/iam/docs/keys-create-delete#iam-service-account-keys-create-console) to create a service account and download the JSON key file.
-9. Extend the existing `.env` file in the `townService` directory with the values from the JSON key file.
+5. Create a new project and enter it's console.
+6. Under the build tab, enable `Firestore Database`.
+7. When setting up `Firestore Database`, select the standard edition and start in test mode.
+8. You also need to update the rules. In your database, navigate to `Rules`. In the textbook, copy and paste the rules provided at the bottom of this document. Click publish to update the rules.
+8. Click the cog next to `Project Overview` to open project settings. Navigate to `Service Accounts` and under `Firebase Admin SDK`, press `Generate new private key` to download the keys in a json file.
+9. Extend the existing `.env` file in the `townService` directory with the `project_id`, `private_key`, and `client_email` fields from the JSON key file. Note to copy everything within the doube quotes from the values, including the newine characters in `private_key`
+10. **Additionally, repace `coveytown-g14` on line 17 in `townService/src/lib/FirebaseAdmin.ts` with the correct projectId from the `.env` file you just created. It will not work if you not update this.**
 
 | Config Value            | Description                                  |
 | ----------------------- | -------------------------------------------- |
@@ -59,8 +61,6 @@ To create accounts and configure your local environment:
 | `FIREBASE_PROJECT_ID`   | The project ID of your firebase project.     |
 | `FIREBASE_CLIENT_EMAIL` | The email of the service account you created. |
 | `FIREBASE_PRIVATE_KEY`  | The private key for the service account you created. |
-
-10. Additionally, update `townService/src/lib/FirebaseAdmin.ts` with the correct projectId from the `.env` file you just created
 
 > [!Note] IMPORTANT:
 > Both the frontend and backend for this project were built and tested using:
@@ -83,9 +83,74 @@ Create a `.env` file in the `frontend` directory, with the line: `NEXT_PUBLIC_TO
 For ease of debugging, you might also set the environmental variable `NEXT_PUBLIC_TOWN_DEV_MODE=true`. When set to `true`, the frontend will
 automatically connect to the town with the friendly name "DEBUG_TOWN" (creating one if needed), and will *not* try to connect to the Twilio API. This is useful if you want to quickly test changes to the frontend (reloading the page and re-acquiring video devices can be much slower than re-loading without Twilio).
 
-Set up Firebase in the frontend by copying the `const firebaseConfig` block from firebase npm initialization code provided in Firebase project settings into `frontend/src/lib/firebase.ts`
+#### Firebase Frontend Setup
+1. Open the firebase console again to the project you created when setting up the backend.
+2. Under the build tab, select `Authentication` and enable it. In `Authentication`, enable email/password and Google authentication. For Google authentication, select your support email in the drop down box. 
+3. In `Authentication`, go to `Settings` -> `Authorized Domains` to enable the domain you are running Covey.Town on. By default, localhost is already enabled.
+4. Click the cog next to `Project Overview` to open the Project Settings. In `General`, scroll down to go to `Your Apps`. Click the icon that looks like `</>` to register a web app. Give the app whatever nickname you like and click `Use npm` to set up the firebase SDK. The firebase package is aready included in the node packages. Cick the `config` option and press `Copy to clipboard` icon on the bottom right corner to copy the `firebaseConfig`
+5. Using the `firebaseConfig` block that you just copied, navigate to `frontend/src/lib/firebase.ts`. Repace lines 10-18 with the config that you just copied to setup firebase authentication with your Firebase project. Ensure that there are no lint errors after pasting.
+
 
 ### Running the frontend
 
 In the `frontend` directory, run `npm start` (again, you'll need to run `npm install` the very first time). After several moments (or minutes, depending on the speed of your machine), a browser will open with the frontend running locally.
 The frontend will automatically re-compile and reload in your browser if you change any files in the `frontend/src` directory.
+
+# Firestore Rules
+
+```
+rules_version='2'
+
+service cloud.firestore {
+	match /databases/{database}/documents {
+    // Users can read and write their own user document
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Friend requests rules
+    match /friend_requests/{requestId} {
+      allow read: if request.auth != null && 
+        (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if request.auth != null && request.resource.data.from == request.auth.uid;
+      allow update: if request.auth != null && resource.data.to == request.auth.uid;
+      allow delete: if request.auth != null && 
+        (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+    }
+
+    // Friendships rules
+    match /friendships/{friendshipId} {
+      allow read: if request.auth != null && 
+        request.auth.uid in resource.data.users;
+      allow write: if request.auth != null && 
+        request.auth.uid in request.resource.data.users;
+    }
+    
+    match /usernames/{username} {
+      // Allow anyone to read (needed to check if name is taken)
+      allow read: if true;
+      
+      // Allow write ONLY if user is logged in AND the userId field matches their Auth ID
+      allow write: if request.auth != null && request.resource.data.userId == request.auth.uid;
+       allow delete: if true;
+       }
+    match /{document=**} {
+      // This rule allows anyone with your database reference to view, edit,
+      // and delete all data in your database. It is useful for getting
+      // started, but it is configured to expire after 30 days because it
+      // leaves your app open to attackers. At that time, all client
+      // requests to your database will be denied.
+      //
+      // Make sure to write security rules for your app before that time, or
+      // else all client requests to your database will be denied until you
+      // update your rules.
+      //allow read, write: if request.time < timestamp.date(2025, 11, 16);
+
+      // simple read-only config, for testing:
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}
+```
