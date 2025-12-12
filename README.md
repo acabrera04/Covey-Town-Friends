@@ -60,6 +60,8 @@ To create accounts and configure your local environment:
 | `FIREBASE_CLIENT_EMAIL` | The email of the service account you created. |
 | `FIREBASE_PRIVATE_KEY`  | The private key for the service account you created. |
 
+10. Additionally, update `townService/src/lib/FirebaseAdmin.ts` with the correct projectId from the `.env` file you just created
+
 > [!Note] IMPORTANT:
 > Both the frontend and backend for this project were built and tested using:
 > 
@@ -80,6 +82,8 @@ Create a `.env` file in the `frontend` directory, with the line: `NEXT_PUBLIC_TO
 
 For ease of debugging, you might also set the environmental variable `NEXT_PUBLIC_TOWN_DEV_MODE=true`. When set to `true`, the frontend will
 automatically connect to the town with the friendly name "DEBUG_TOWN" (creating one if needed), and will *not* try to connect to the Twilio API. This is useful if you want to quickly test changes to the frontend (reloading the page and re-acquiring video devices can be much slower than re-loading without Twilio).
+
+Set up Firebase in the frontend by copying the `const firebaseConfig` block from firebase npm initialization code provided in Firebase project settings into `frontend/src/lib/firebase.ts`
 
 ### Running the frontend
 
